@@ -154,7 +154,7 @@ database/
 | 状态与库存流水域 | [er/domain-order-status.md](er/domain-order-status.md)、[schema/order-status.md](schema/order-status.md) | 林伟翔 | v0.3（类型、时点与幂等接口已同步） |
 | 表间关系图（全部 10 张表） | [schema/relations.md](schema/relations.md)、`schema/relations.png`、`schema/draw_relations.py` | 林伟翔 | v0.1 |
 | 规范化说明 | [design-notes.md](design-notes.md) | 庞延新 | 本轮v0.3改稿，待复核 |
-| 场景走查 S1—S7 | [walkthrough.md](walkthrough.md) | 何奕佳、庞延新、林伟翔（S3已接管） | v0.2 |
+| 场景走查 S1—S7 | [walkthrough.md](walkthrough.md) | 何奕佳、庞延新、林伟翔 | v0.2 |
 | 交叉互评 | [review/user-domain-by-order](review/user-domain-by-order-2026-11-17.md)、[review/order-domain-by-user](review/order-domain-by-user-2026-11-17.md)、[review/bouquet-order-stock-interface](review/bouquet-order-stock-interface-2026-11-17.md) | 何奕佳、庞华杰、庞延新 | v0.1 |
 | 个人报告 | 各人本地 `学号_姓名_实验二.docx` | 全员 | 庞华杰已完稿，其余待交 |
 
@@ -175,7 +175,7 @@ database/
 |---|---|---|
 | [#9](https://github.com/Longqc666/243-25-project/issues/9) | T4 花束与库存域 | 已完成（`domain-bouquet.md`、`bouquet.md`、概念图与关系图） |
 | [#10](https://github.com/Longqc666/243-25-project/issues/10) | T9 规范化说明 | 已完成（`design-notes.md` v0.2） |
-| [#11](https://github.com/Longqc666/243-25-project/issues/11) | S3 取消后再次下单 | 已完成：林伟翔在dfa1b211末尾署名确认接管；原初稿由庞延新提供，#11已关闭 |
+| [#11](https://github.com/Longqc666/243-25-project/issues/11) | S3 取消后再次下单 | 已完成（ `walkthrough.md` 6.1） |
 | [#12](https://github.com/Longqc666/243-25-project/issues/12) | S4 库存不足与并发 | 已完成（`walkthrough.md` 6.3，另含 S5—S7） |
 | [#13](https://github.com/Longqc666/243-25-project/issues/13) | T8 完整表间关系图 | 已完成（`relations.md`、`relations.png`，13 条外键与字典逐条一致） |
 | [#14](https://github.com/Longqc666/243-25-project/issues/14) | T11 交叉互评 | 已完成书面互评三份；`03_实验二_互评与提交记录.docx` 已填，见 9.4 |
