@@ -3,7 +3,7 @@
 <text x="125.0" y="114.3" fill="#18323c" font-family="Microsoft YaHei" font-size="53" font-weight="700">花束与库存域 · 表间关系图</text>
 <text x="127.0" y="159.3" fill="#647880" font-family="Microsoft YaHei" font-size="24" font-weight="400">鲜花预订与交易平台  /  实验二数据库设计  /  庞延新</text>
 <text x="2110.0" y="99.2" fill="#167b78" font-family="Microsoft YaHei" font-size="25" font-weight="700">表结构与外键视图</text>
-<text x="2120.0" y="141.5" fill="#647880" font-family="Microsoft YaHei" font-size="22" font-weight="400">v0.2  ·  2026.11.17</text>
+<text x="2120.0" y="141.5" fill="#647880" font-family="Microsoft YaHei" font-size="22" font-weight="400">v0.3  ·  2026.11.22</text>
 <polyline points="90,188 2310,188" fill="none" stroke="#d5e2e3" stroke-width="2" stroke-linejoin="round"/>
 <text x="105.0" y="240.3" fill="#647880" font-family="Microsoft YaHei" font-size="24" font-weight="400">PK 主键   ·   FK 外键   ·   UK 唯一键   ·   U = UNSIGNED</text>
 <text x="1811.0" y="239.4" fill="#647880" font-family="Microsoft YaHei" font-size="23" font-weight="400">业务主外键按 D-01 统一为 BIGINT UNSIGNED</text>
@@ -58,7 +58,7 @@
 <text x="990.0" y="825.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">festival_slot : VARCHAR(64)</text>
 <rect x="922" y="836" width="646" height="46" fill="#f4f8f8"/>
 <text x="990.0" y="871.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">status : VARCHAR(16)</text>
-<text x="990.0" y="917.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">version : BIGINT</text>
+<text x="990.0" y="917.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">version : BIGINT U</text>
 <rect x="922" y="928" width="646" height="46" fill="#f4f8f8"/>
 <text x="990.0" y="963.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">created_at : DATETIME</text>
 <text x="990.0" y="1009.1" fill="#18323c" font-family="Microsoft YaHei" font-size="27" font-weight="400">updated_at : DATETIME</text>
@@ -125,5 +125,5 @@
 <text x="106.0" y="1467.3" fill="#167b78" font-family="Microsoft YaHei" font-size="24" font-weight="700">引用下限</text>
 <text x="270.0" y="1468.2" fill="#647880" font-family="Microsoft YaHei" font-size="25" font-weight="400">外键图表示 0..N 张图片；成功发布至少 1 张，由应用完整性维护。</text>
 <text x="106.0" y="1522.3" fill="#167b78" font-family="Microsoft YaHei" font-size="24" font-weight="700">整合说明</text>
-<text x="270.0" y="1523.2" fill="#647880" font-family="Microsoft YaHei" font-size="25" font-weight="400">流水现稿需按 D-01 同步类型；本图为子图，完整关系由全组 relations.md 汇总。</text>
+<text x="270.0" y="1523.2" fill="#647880" font-family="Microsoft YaHei" font-size="25" font-weight="400">流水 v0.3 已按 D-01 同步类型；完整关系由全组 relations.md 汇总。</text>
 </svg>

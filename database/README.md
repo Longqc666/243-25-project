@@ -1,4 +1,4 @@
-﻿﻿# 数据库设计材料（实验二）
+﻿# 数据库设计材料（实验二）
 
 鲜花预订与交易平台 · 第 25 组 · 组长：庞华杰
 版本：v0.3（2026-11-18）　依据：实验二数据库设计实验指导书 v1.6（2026-11-09）
@@ -149,12 +149,12 @@ database/
 |---|---|---|---|
 | 总体概念 ER 图 | [er/er-overall.md](er/er-overall.md)、`er/er-overall.png` | 庞华杰 | v0.2，已合并花束域、R7 改 1:1 |
 | 用户与角色域 | [schema/user.md](schema/user.md)、`schema/user-relations.png` | 庞华杰 | v0.2，按 U-01～U-06 修订 |
-| 花束与库存域 | [er/domain-bouquet.md](er/domain-bouquet.md)、[schema/bouquet.md](schema/bouquet.md)、`er/images/` | 庞延新 | v0.1 |
-| 订单域 | [er/domain-order.md](er/domain-order.md)、[schema/order.md](schema/order.md) | 何奕佳 | v0.3（一单一条明细、取消幂等键） |
-| 状态与库存流水域 | [er/domain-order-status.md](er/domain-order-status.md)、[schema/order-status.md](schema/order-status.md) | 林伟翔 | v0.2（BIGINT UNSIGNED） |
+| 花束与库存域 | [er/domain-bouquet.md](er/domain-bouquet.md)、[schema/bouquet.md](schema/bouquet.md)、`er/images/` | 庞延新 | 本轮v0.3改稿，待复核 |
+| 订单域 | [er/domain-order.md](er/domain-order.md)、[schema/order.md](schema/order.md) | 何奕佳 | 原v0.3；本轮说明v0.4待复核 |
+| 状态与库存流水域 | [er/domain-order-status.md](er/domain-order-status.md)、[schema/order-status.md](schema/order-status.md) | 林伟翔 | v0.3（类型、时点与幂等接口已同步） |
 | 表间关系图（全部 10 张表） | [schema/relations.md](schema/relations.md)、`schema/relations.png`、`schema/draw_relations.py` | 林伟翔 | v0.1 |
-| 规范化说明 | [design-notes.md](design-notes.md) | 庞延新 | v0.2 |
-| 场景走查 S1—S7 | [walkthrough.md](walkthrough.md) | 何奕佳、庞延新（S3 草稿） | v0.2 |
+| 规范化说明 | [design-notes.md](design-notes.md) | 庞延新 | 本轮v0.3改稿，待复核 |
+| 场景走查 S1—S7 | [walkthrough.md](walkthrough.md) | 何奕佳、庞延新、林伟翔（S3已接管） | v0.2 |
 | 交叉互评 | [review/user-domain-by-order](review/user-domain-by-order-2026-11-17.md)、[review/order-domain-by-user](review/order-domain-by-user-2026-11-17.md)、[review/bouquet-order-stock-interface](review/bouquet-order-stock-interface-2026-11-17.md) | 何奕佳、庞华杰、庞延新 | v0.1 |
 | 个人报告 | 各人本地 `学号_姓名_实验二.docx` | 全员 | 庞华杰已完稿，其余待交 |
 
@@ -175,7 +175,7 @@ database/
 |---|---|---|
 | [#9](https://github.com/Longqc666/243-25-project/issues/9) | T4 花束与库存域 | 已完成（`domain-bouquet.md`、`bouquet.md`、概念图与关系图） |
 | [#10](https://github.com/Longqc666/243-25-project/issues/10) | T9 规范化说明 | 已完成（`design-notes.md` v0.2） |
-| [#11](https://github.com/Longqc666/243-25-project/issues/11) | S3 取消后再次下单 | **待林伟翔确认**：草稿已并入 `walkthrough.md` 6.1，组长复核结构无误，但未获本人确认，不计为完成 |
+| [#11](https://github.com/Longqc666/243-25-project/issues/11) | S3 取消后再次下单 | 已完成：林伟翔在dfa1b211末尾署名确认接管；原初稿由庞延新提供，#11已关闭 |
 | [#12](https://github.com/Longqc666/243-25-project/issues/12) | S4 库存不足与并发 | 已完成（`walkthrough.md` 6.3，另含 S5—S7） |
 | [#13](https://github.com/Longqc666/243-25-project/issues/13) | T8 完整表间关系图 | 已完成（`relations.md`、`relations.png`，13 条外键与字典逐条一致） |
 | [#14](https://github.com/Longqc666/243-25-project/issues/14) | T11 交叉互评 | 已完成书面互评三份；`03_实验二_互评与提交记录.docx` 已填，见 9.4 |
@@ -185,11 +185,15 @@ database/
 
 - 何奕佳 → 庞华杰：`review/user-domain-by-order-2026-11-17.md`，提出 U-01—U-06；庞华杰已在 `user.md` v0.2 逐条处理（DDL 补 REGEXP CHECK、email 定位、W-06 验收、1NF 合并、D-06 结论）。
 - 庞华杰 → 何奕佳：`review/order-domain-by-user-2026-11-17.md`，四项检查 3 项符合、1 条建议（`total_amount` 与明细合计的对账说明）。
-- 庞延新 ↔ 林伟翔：`review/bouquet-order-stock-interface-2026-11-17.md` 记录 14 条接口核对项（I-01—I-14），订单域 v0.3 与流水域 v0.2 已回应主要项。
+- 庞延新 ↔ 林伟翔：`review/bouquet-order-stock-interface-2026-11-17.md` 记录 14 条接口核对项（I-01—I-14），订单域 v0.3 与流水域 v0.3 已回应主要项。
 - 全组互评与提交记录见 `03_实验二_互评与提交记录.docx`（本地，随 ZIP 提交）。
 
 ### 9.5 提交前剩余事项
 
-1. 林伟翔确认或改写 S3（`walkthrough.md` 6.1）；确认后关闭 #11。
+1. S3已在dfa1b211由林伟翔确认接管，#11已关闭；本文同步已有事实。11月22日第21组新互评意见的处理记录见review/review-response-2026-11-22.md，本轮改稿待提交复核。
 2. 何奕佳、庞延新、林伟翔各自交 `学号_姓名_实验二.docx`，组长按检查表核对后打包 `班级_组号_实验二_数据库设计.zip`。
 3. 打包前将本文件 9.1 的“个人报告”一行改为“四份已收齐”。
+
+## 十 2026年11月22日互评后的收尾
+
+庞延新基于dfa1b211准备本域v0.3、规范化引用同步、F-01/F-02回应及共享文字一致性修订；订单原负责人何奕佳、总体ER原负责人庞华杰、全组关系图原负责人林伟翔不变。本轮共享修改应由相关负责人复核，不能因旧Issue已关闭而记为新意见已经评审通过。本人报告随本轮材料准备，交付与全组收齐仍以实际收件为准，未声称已生成lab2最终课程提交页面。

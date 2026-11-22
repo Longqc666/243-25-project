@@ -1,7 +1,7 @@
 # 表间关系图说明（T8 · 逻辑设计 · 全部实际表）
 
 > 实验二 · 数据库设计 ｜ 主责人：林伟翔（绘制与统稿）｜ 版本 v0.1 · 2026-11-18
-> 依据：[er/domain-order-status.md](../er/domain-order-status.md)、[er/domain-order.md](../er/domain-order.md)、[er/domain-bouquet.md](../er/domain-bouquet.md)、[schema/user.md](schema/user.md)（T2～T7 四域字典）及组长总体 ER 图（[er/er-overall.md](../er/er-overall.md)）
+> 依据：[er/domain-order-status.md](../er/domain-order-status.md)、[er/domain-order.md](../er/domain-order.md)、[er/domain-bouquet.md](../er/domain-bouquet.md)、[schema/user.md](user.md)（T2～T7 四域字典）及组长总体 ER 图（[er/er-overall.md](../er/er-overall.md)）
 > 图：[relations.png](relations.png)（5120×4040），由 [draw_relations.py](draw_relations.py) 生成，可复现
 
 ## 一、表清单（10 张，全部实际表）
@@ -31,7 +31,7 @@
 | 4 | bouquet.category_id | category.id | N:1 | 分类非空 | FR-01/02 |
 | 5 | bouquet_image.bouquet_id | bouquet.id | N:1 | 图片归属花束 | FR-01/04 |
 | 6 | orders.user_id | user.id | N:1 | 下单顾客；归属校验基础（不代替越权判断） | FR-05/08 |
-| 7 | order_item.order_id | orders.id | **本期 1:1** | UNIQUE(order_id)：本期一单一花束 | FR-05/06；订单域字典 |
+| 7 | order_item.order_id | orders.id | **本期 1:1** | UNIQUE(order_id)保证至多一条；创建事务保证至少一条，本期业务1:1 | FR-05/06；订单域字典 |
 | 8 | order_item.bouquet_id | bouquet.id | N:1 | 明细指向真实花束 | FR-05 |
 | 9 | order_status_log.order_id | orders.id | N:1 | 每次状态变化一行日志 | FR-06/07；B-06 |
 | 10 | order_status_log.user_id | user.id | N:1 | 操作人可追溯 | FR-08；G3 |
@@ -62,7 +62,7 @@
 ## 五、图与字典的一致性核对
 
 - 10 张表与 T4～T7 字典一一对应，无遗漏、无多余。
-- 13 条连线与各域字典"索引与外键清单"逐条一致；类型 BIGINT UNSIGNED 已按 D-01 对齐（T7 v0.2、订单域 v0.3）。
+- 13 条连线与各域字典"索引与外键清单"逐条一致；类型 BIGINT UNSIGNED 已按 D-01 对齐（流水v0.3、订单基线v0.3/本轮v0.4）。
 - 每条连线可在走查（[walkthrough.md](../walkthrough.md)）中找到对应场景步骤。
 
 ## 变更记录
@@ -70,3 +70,7 @@
 | 版本 | 日期 | 内容 | 修改人 |
 |---|---|---|---|
 | v0.1 | 2026-11-18 | 建立全部 10 张表的表间关系图（PNG）与本说明：13 条外键连线、基数与约束落点对照；AI 辅助绘制与整理，本人逐条对照四域字典核验（登记于 records/ai-use.md） | 林伟翔 |
+
+## 六 1比1关系的上下限责任
+
+2026-11-22，庞延新依据正式互评补充：order_item.order_id的非空FK保证每条明细有订单，UNIQUE保证每单至多一条；订单至少有一条明细由创建事务写入并核对保证。图中本期1:1表达业务关系，不能据唯一键推断数据库已单独强制父表下限。本轮只补说明，原图与13条外键不变，待林伟翔/组长复核。

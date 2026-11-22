@@ -1,21 +1,21 @@
-﻿﻿# 概念 ER 图（总体）
+﻿# 概念 ER 图（总体）
 
 > 实验二 · 数据库设计 ｜ 主责人：庞华杰（总体框架与合并）｜ 版本 v0.2 · 2026-11-18
 > v0.2 合并花束域（T4）并同步订单域 v0.3 的 1:1 明细约束；花束域不再是待定稿
 > 依据：[database/README.md](../README.md) 分工与建模约定、[需求简表](../../requirements/requirements.md)、[用例对应](../../requirements/use-cases.md)
-> 各域明细：用户与角色 [schema/user.md](../schema/user.md)、订单 [schema/order.md](../schema/order.md)、状态与库存流水 [schema/order-status.md](../schema/order-status.md)；花束域待 T4 定稿
+> 各域明细：用户与角色 [schema/user.md](../schema/user.md)、订单 [schema/order.md](../schema/order.md)、状态与库存流水 [schema/order-status.md](../schema/order-status.md)；花束域见本轮v0.3修订稿
 
 ## 1 范围
 
 本图覆盖四项核心业务（发布花束、检索与查看、预订下单、取消订单）及其支撑能力（登录与角色、我的订单）所需保存的信息，共 **10 个实体、13 个联系**。支付、退款、物流、评价等需求阶段已排除的项不建实体。
 
-概念图只画实体名、标识与关键属性，完整字段、类型与约束见第 3 章及各域数据字典；表间主外键连接由 T8 汇总为 schema/relations.md（待花束域定稿后提交），本人域的局部图见 [user-relations.png](../schema/user-relations.png)。
+概念图只画实体名、标识与关键属性，完整字段、类型与约束见第 3 章及各域数据字典；表间主外键连接由 T8 汇总为 schema/relations.md（全组已在11月18日提交），本人域的局部图见 [user-relations.png](../schema/user-relations.png)。
 
 ## 2 图
 
 ![概念 ER 图](er-overall.png)
 
-图 2-1　鲜花预订与交易平台概念 ER 图（v0.1）
+图 2-1　鲜花预订与交易平台概念 ER 图（v0.2）
 
 ## 3 实体与标识
 
@@ -42,7 +42,7 @@
 | R4 | 分类—花束 | 1:N | 花束侧必选 | `bouquet.category_id → category.id` | 一种花束属于一个分类，一个分类含多种花束 |
 | R5 | 花束—花束图片 | 1:0..N | 图片侧必有 | `bouquet_image.bouquet_id → bouquet.id` | 一条发布可有多张图，至少一张（FR-01） |
 | R6 | 用户—订单 | 1:0..N | 订单侧必选 | `orders.user_id → user.id` | 一名顾客可有多笔历史订单；单笔订单必属一名顾客 |
-| R7 | 订单—订单明细 | 1:1 | 明细侧必有 | `order_item.order_id → orders.id` | 本期一单一花束，`UNIQUE(order_id)` 强制恰好一条明细；扩展多花束时改为 1:N 并同步流水去重粒度 |
+| R7 | 订单—订单明细 | 1:1 | 明细侧必有 | `order_item.order_id → orders.id` | 本期一单一花束，`UNIQUE(order_id)`保证至多一条，创建事务保证至少一条；扩展多花束时改为 1:N 并同步流水去重粒度 |
 | R8 | 花束—订单明细 | 1:N | 明细侧必选 | `order_item.bouquet_id → bouquet.id` | 一种花束可出现在多条历史订单中；下架不影响历史订单 |
 | R9 | 订单—状态流水 | 1:0..N | 流水侧必有 | `order_status_log.order_id → orders.id` | 每次状态变化写一行，只追加（G3） |
 | R10 | 花束—库存流水 | 1:0..N | 流水侧必有 | `stock_change.bouquet_id → bouquet.id` | 每次剩余量变化写一行，只追加（G3） |
@@ -62,7 +62,7 @@
 
 **（5）状态口径。** `orders.status` 与 `order_status_log.from_status/to_status` 使用同一枚举：有效 / 已取消 / 已完成；“已完成”按 Q-10 仅占位、本期不产生流转。该占位与 Q-10 的“两态”表述存在差异，已登记为待确认项，见 README 决定 D-03。
 
-**（6）订单明细本期是 1:1。**`order_item` 用 `UNIQUE(order_id)` 强制一笔订单恰好一条明细；`order_item.bouquet_id` 仍指向花束，所以 R8 仍是 1:N，两者不矛盾。
+**（6）订单明细本期是 1:1。**`order_item` 用 `UNIQUE(order_id)`保证一笔订单至多一条明细，订单和明细同事务写入并核对后提交保证至少一条；`order_item.bouquet_id` 仍指向花束，所以 R8 仍是 1:N，两者不矛盾。
 
 **（7）操作人关系用虚线。** 流水表的 `user_id` 是审计外键，不是业务归属，画成虚线以免与“顾客下单”混淆。
 
@@ -93,3 +93,7 @@
 |---|---|---|---|
 | v0.1 | 2026-11-17 | 建立总体 ER 框架：10 实体、13 联系、基数与可选性、建模说明与一致性核对 | 庞华杰 |
 | v0.2 | 2026-11-18 | 合并花束域 v0.1；R7 改为 1:1；同步订单域 v0.3 的取消幂等键；D-06 落定停用联动下架 | 庞华杰 |
+
+## 8 正式互评后的说明修订
+
+2026-11-22，庞延新依据第21组互评同步R7和建模说明：本期业务1:1不变，唯一键负责上限，事务负责下限；原总体图的业务关系因此不需改成多对多或重绘。原图主责庞华杰，本轮文字同步仍待组长复核。

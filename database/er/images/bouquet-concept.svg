@@ -3,7 +3,7 @@
 <text x="125.0" y="114.3" fill="#18323c" font-family="Microsoft YaHei" font-size="53" font-weight="700">花束与库存域 · 概念 ER 图</text>
 <text x="127.0" y="159.3" fill="#647880" font-family="Microsoft YaHei" font-size="24" font-weight="400">鲜花预订与交易平台  /  实验二数据库设计  /  庞延新</text>
 <text x="2133.0" y="99.2" fill="#167b78" font-family="Microsoft YaHei" font-size="25" font-weight="700">实体—联系视图</text>
-<text x="2120.0" y="141.5" fill="#647880" font-family="Microsoft YaHei" font-size="22" font-weight="400">v0.2  ·  2026.11.17</text>
+<text x="2120.0" y="141.5" fill="#647880" font-family="Microsoft YaHei" font-size="22" font-weight="400">v0.3  ·  2026.11.22</text>
 <polyline points="90,188 2310,188" fill="none" stroke="#d5e2e3" stroke-width="2" stroke-linejoin="round"/>
 <text x="106.0" y="240.3" fill="#647880" font-family="Microsoft YaHei" font-size="24" font-weight="400">矩形表示实体  ·  菱形表示联系  ·  数字表示基数与可选性</text>
 <text x="1960.0" y="240.3" fill="#647880" font-family="Microsoft YaHei" font-size="24" font-weight="400">浅绿：本域   /   灰色：跨域参照</text>
@@ -95,6 +95,6 @@
 <text x="1828.0" y="1198.2" fill="#18323c" font-family="Microsoft YaHei" font-size="25" font-weight="400">图片标识</text>
 <text x="1828.0" y="1241.2" fill="#18323c" font-family="Microsoft YaHei" font-size="25" font-weight="400">图片存储引用</text>
 <text x="1828.0" y="1284.2" fill="#18323c" font-family="Microsoft YaHei" font-size="25" font-weight="400">显示顺序</text>
-<text x="104.0" y="1493.2" fill="#647880" font-family="Microsoft YaHei" font-size="25" font-weight="400">业务下限：成功发布至少 1 张图片；库存初始化流水的下限由发布事务维护，仍待共同确认。</text>
+<text x="104.0" y="1493.2" fill="#647880" font-family="Microsoft YaHei" font-size="25" font-weight="400">业务下限：成功发布至少 1 张图片；初始化含 0→0 已按 F-02 采纳，由发布事务维护。</text>
 <text x="104.0" y="1538.4" fill="#647880" font-family="Microsoft YaHei" font-size="23" font-weight="400">本图为花束域子图；跨域实体仅展示标识，完整属性见各域数据字典。</text>
 </svg>

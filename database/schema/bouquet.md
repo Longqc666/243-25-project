@@ -1,19 +1,19 @@
 # 花束与库存域 表结构与数据字典
 
-> 主责：庞延新（victory0703）｜v0.2｜2026-11-17｜待何奕佳交叉检查及组内接口定稿
+> 主责：庞延新（victory0703）｜v0.3｜2026-11-22｜依据11月18日组内检查及11月22日第21组互评修订，待本轮复核
 > 依据：[实体清单](../er/domain-bouquet.md)、[建模约定](../README.md)、FR-01～04及B-03～B-08。
 
 ## 1 表清单与共同约定
 
 | 表名 | 用途 | 当前版本 |
 |---|---|---|
-| `category` | 预置分类及名称 | 本域v0.2 |
-| `bouquet` | 花束资料、当前价、状态及唯一当前剩余量 | 本域v0.2 |
-| `bouquet_image` | 图片存储引用和展示顺序 | 本域v0.2 |
+| `category` | 预置分类及名称 | 本域v0.3 |
+| `bouquet` | 花束资料、当前价、状态及唯一当前剩余量 | 本域v0.3 |
+| `bouquet_image` | 图片存储引用和展示顺序 | 本域v0.3 |
 
-当前库存唯一位置为`bouquet.stock_qty`，不重复建立`bouquet_stock`。数量为束，金额为元/束；字符集按小组约定utf8mb4。主外键按README第9.2节D-01采用BIGINT UNSIGNED，与用户字典及订单v0.2一致；现有流水v0.1尚写BIGINT，需林伟翔同步为UNSIGNED才能真正满足外键同类型、同符号。身份和角色校验由应用承担。
+当前库存唯一位置为`bouquet.stock_qty`，不重复建立`bouquet_stock`。数量为束，金额为元/束；字符集按小组约定utf8mb4。主外键按README第9.2节D-01采用BIGINT UNSIGNED，与用户v0.2、订单v0.3及流水v0.3字典对齐；流水主外键已按D-01改为UNSIGNED。version非主外键，本版另按F-01建议采用BIGINT UNSIGNED，以明确非负递增语义。事务回滚恢复原值，不通过写负版本实现。身份和角色校验由应用承担。
 
-本轮对照main提交`e7e1d78c608bbfb092f3ed26277a3d6c0551594b`（2026-11-17），本域v0.2仍为待评审提案。D-03订单三值含已完成占位但本期不流转，D-04系统库存流水user_id可NULL，D-05保留成交快照/合计及当前量与流水并存，均按统稿决定执行，不再当作未决选项。
+本轮基于main提交`dfa1b211ba171acc8745ac891e0cee6d8faeb12c`（林伟翔11月18日S3接管提交）修订；本轮改稿尚待本人提交与相邻域复核。D-03订单三值含已完成占位但本期不流转，D-04系统库存流水user_id可NULL，D-05保留成交快照/合计及当前量与流水并存，均按统稿决定执行，不再当作未决选项。
 
 以下文本长度、单分类、颜色/档期单值、封面排序及版本策略是本版具体设计提案，并非课程指定值。主键“自增”表示生成方式；“无”表示没有数据库DEFAULT，调用方必须提供；NULL表示字段允许无值。数据库实际版本与约束能力在选做SQL时核对，本稿未执行建表。
 
@@ -46,7 +46,7 @@
 | color | 单个颜色选项值 | VARCHAR(32) | 是 | NULL | 非NULL时须属已有发布选项，应用校验 | FR-03、UC-01/07 |
 | festival_slot | 单个节日档期选项值 | VARCHAR(64) | 是 | NULL | 非NULL时须属已有发布选项，应用校验 | FR-03、UC-01/07 |
 | status | 上下架状态 | VARCHAR(16) | 否 | 已下架（待上架） | CHECK取值为已下架（待上架）/已上架/已下架 | FR-01/02、UC-01/07 |
-| version | 并发更新版本 | BIGINT | 否 | 0 | `CHECK(version >= 0)`；成功有效更新递增 | UC-07 A7/A11设计落点 |
+| version | 并发更新版本 | BIGINT UNSIGNED | 否 | 0 | `CHECK(version >= 0)`；成功有效更新递增 | UC-07 A7/A11设计落点 |
 | created_at | 创建时间 | DATETIME | 否 | CURRENT_TIMESTAMP | 创建后不修改；本版作为默认上新排序时间 | UC-01、FR-03 |
 | updated_at | 最后成功修改时间 | DATETIME | 否 | CURRENT_TIMESTAMP | 每次成功有效更新由应用设置 | UC-07 |
 
@@ -82,17 +82,17 @@
 
 | 接口 | 本版约定 | 状态 |
 |---|---|---|
-| `stock_change.bouquet_id → bouquet.id` | BIGINT UNSIGNED；当前量在`bouquet.stock_qty` | D-01已定，流水v0.1需同步类型 |
-| `order_item.bouquet_id → bouquet.id` | 多条历史明细可引用同一花束；不对bouquet_id单独唯一 | 已对照何奕佳11月17日字典v0.2，待双方复核 |
+| `stock_change.bouquet_id → bouquet.id` | BIGINT UNSIGNED；当前量在`bouquet.stock_qty` | 已对照流水v0.3，类型已同步 |
+| `order_item.bouquet_id → bouquet.id` | 多条历史明细可引用同一花束；不对bouquet_id单独唯一 | 已对照何奕佳订单字典v0.3；上限与事务下限分别保证 |
 | `bouquet.seller_id → user.id` | BIGINT UNSIGNED；每条花束一个商家账号，应用检验role与归属 | 已对照用户字典/总体ER R3 |
 | `category.id → bouquet.category_id` | 一分类0..N花束，花束分类非空 | 本域提案 |
 | `bouquet.id → bouquet_image.bouquet_id` | 图片所属花束非空；至少一张由发布操作维护 | 本域提案 |
 
 沿用流水字段`quantity_delta`、`before_qty`、`after_qty`、`change_type`、`order_id`、`user_id`、`created_at`。对一次成功变化，本域要求：before_qty是该次变更前实际量，after_qty=before_qty+quantity_delta，after_qty等于该事务写入的stock_qty；后续发生新变化不回写历史流水。
 
-建议发布记录一条“初始化”流水（0→初始余量，即使初始为0也记一次）；下单扣减、取消回补、实际改变数量的商家调整各记一次。商家将余量设为原值属于无数量变化，不写额外库存变更；如同操作另有资料修改，维护资料版本。上述初始化、零改量细节待林伟翔确认。
+建议发布记录一条“初始化”流水（0→初始余量，即使初始为0也记一次）；下单扣减、取消回补、实际改变数量的商家调整各记一次。商家将余量设为原值属于无数量变化，不写额外库存变更；如同操作另有资料修改，维护资料版本。林伟翔11月18日F-02已明确采纳：初始化即使0→0也记一次；零改量不新增库存事件，其他资料真实修改仍递增version。本版据其真实回应同步，不再记为待确认。
 
-订单域已提交`orders.idempotency_key`唯一键、`order_item.bouquet_id`及单价快照，接口名直接沿用。其参考扣减目前未带`version`；本域提议下单、取消、商家改量都维护`version`与`updated_at`，需两位相邻负责人同步采纳后才能称全组一致。新下单的最终写入还须同时验证花束仍已上架；报价读取与扣减应属于同一个一致版本，不能拿旧价生成“下单时快照”。
+订单域已提交`orders.idempotency_key`唯一键、`order_item.bouquet_id`及单价快照，接口名直接沿用。新下单采用读取时的版本v作为最终条件`version=v`，命中才递增version并维护updated_at；0行时整笔事务回滚，重新读取当前信息后反馈冲突，不沿用旧报价写单。取消与实际库存变更同样递增版本。S1具体示例已在本轮共享走查修订中同步。新下单的最终写入还须同时验证花束仍已上架；报价读取与扣减应属于同一个一致版本，不能拿旧价生成“下单时快照”。
 
 `stock_qty`、`version`、订单/明细、状态日志及库存流水在相应业务事务中整体提交；任一步失败整体回滚。每种业务只写适用记录，并非所有编辑都生成订单日志。幂等命中的重试只读取原结果，不再次递增版本或写流水。
 
@@ -106,17 +106,17 @@
 | 流水业务唯一键 | 确认业务粒度后防止重复成功流水 | 单独保证整个取消事务只回补一次 |
 | 应用与事务 | 身份、日期、幂等结果、条件更新、整体回滚 | 不能省略基础键与取值约束 |
 
-当前订单域暂定一单一种花束；`UNIQUE(order_id,bouquet_id)`只能禁止同一花束重复明细，不能单独阻止一单写入不同花束。应用/事务须保证本期每单恰好一行；若改约束或扩展多花束，应共同同步流水粒度。流水`UNIQUE(order_id,change_type)`的适用前提、取消与创建请求标识等问题见[接口核对](../review/bouquet-order-stock-interface-2026-11-17.md)。本稿不修改相邻负责人已提交文件。
+订单v0.3本期一单一种花束，已使用`UNIQUE(order_id)`；它保证每单**至多一条明细**，不保证订单一定已有明细。创建事务必须同时写orders与一条order_item，核对明细数=1、合计等于该明细金额后整体提交；失败整体回滚，历史取消不删除明细。这样由唯一键保证上限、应用与事务保证下限。未来扩多花束才改回复合唯一键，并同步流水粒度，不能把旧复合键写成本期现状。流水`UNIQUE(order_id,change_type)`的适用前提、取消与创建请求标识等问题见[接口核对](../review/bouquet-order-stock-interface-2026-11-17.md)。本域不替代相邻域原成果；本轮对共享文义的必要同步另在修订回应中登记，保留原负责人并待其复核。
 
 ## 7 复核事项
 
-需何奕佳复核表结构与订单粒度，庞华杰复核本域与总体ER的字段合并，林伟翔确认流水初始化及版本协作。文本长度、单值筛选、上新时间、Q-12及Q-03未自动转为已确认规则。图表一致性见[独立关系图](relations-bouquet.md)，运行验证未执行。
+需何奕佳复核表结构与订单粒度，庞华杰复核本域与总体ER的字段合并，林伟翔复核本域对其F-01/F-02回复的落实及版本协作。文本长度、单值筛选、上新时间、Q-12及Q-03未自动转为已确认规则。图表一致性见[独立关系图](relations-bouquet.md)，运行验证未执行。
 
 ## 8 与总体ER的整合对照
 
 本域沿用总体ER的seller_id→user.id、category.name唯一、category.sort_no、bouquet.price、bouquet_image.image_url及sort_no。image_url为可访问图片地址或由存储服务解析的定位字符串，字段VARCHAR(512)为本域长度提案。总体图尚未展开的meaning_scene、description、color、festival_slot、version及时间字段以本域字典补齐；不得把总体图“关键属性”误当作完整数据字典。花束上下架三态按UC-01/07明确，订单三态占位按D-03分别处理。
 
-商家账号停用后花束是否继续可检索，用户字典第10节及总体ER仍列未决。本稿不擅自增加隐藏规则；发布/管理请求须核对当前账号可用性，检索是否增加user.status过滤待小组统一并同步需求。
+按组长D-06：停用商家账号时，在同一事务将其当前在架花束改为已下架，维护花束version与updated_at；不删除历史订单、明细或流水，原合法订单仍可查看及按规则取消。检索继续依据bouquet.status与stock_qty，不额外联表user判断。下架不改变余量，因此不写数量变更流水；原账号停用后的会话/新请求校验由应用承担。此项已定，不再列为未决。
 
 
 ## 9 参考DDL（按Issue #9补充，未执行）
@@ -146,7 +146,7 @@ CREATE TABLE bouquet (
   color VARCHAR(32) NULL DEFAULT NULL,
   festival_slot VARCHAR(64) NULL DEFAULT NULL,
   status VARCHAR(16) NOT NULL DEFAULT '已下架（待上架）',
-  version BIGINT NOT NULL DEFAULT 0,
+  version BIGINT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -180,3 +180,9 @@ CREATE TABLE bouquet_image (
 ```
 
 角色/归属、账号可用性、日期算法、颜色/档期选项、成功发布至少一张图、版本递增、updated_at更新及跨表库存事务由应用承担，DDL未伪造这些保证。余量0且状态已上架是正常售罄情形，不加会阻止最后一束成交的全局CHECK。商家改价/改量提交旧版本时拒绝覆盖。
+
+## 10 本轮修订记录
+
+| 版本 | 日期 | 位置与原因 | 修改人及边界 |
+|---|---|---|---|
+| v0.3 | 2026-11-22 | F-01版本字段改为UNSIGNED；F-02初始化/零改量已有采纳；同步订单单列唯一键、取消键及流水版本；采用D-06并补事务下限 | 庞延新依据实际组内/组间意见准备改稿，尚待提交复核；未执行SQL |
