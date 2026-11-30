@@ -1,0 +1,79 @@
+# UC-03 预订下单 —— 顺序图说明（v0.1）
+
+> 实验三 · 软件设计 ｜ 角色 B：何奕佳 ｜ 2026-11-30
+> 依据：[`design/README.md`](../README.md) 第 4.2 节操作契约、4.3 状态规则、4.5 场景 S1/S2；[UC-03](../../requirements/uc-03-place-order.md) v0.2；[订单字典](../../database/schema/order.md) v0.5、[花束字典](../../database/schema/bouquet.md) v0.3
+> 文件：`place-order-v0.1.drawio`（可编辑源文件）、`place-order-v0.1.png`（导出图）
+> **全部为设计推演，未运行程序**；异常与备选分支只约定系统应返回什么，不代表已通过测试。
+
+## 1 参与对象
+
+| 图中对象 | 类型 | 类图来源 | 说明 |
+|---|---|---|---|
+| 顾客 | 参与者 | — | 外部角色，不新增类 |
+| `OrderService` | 应用服务 | 类图 4.1 | 事务边界与幂等 |
+| `Bouquet` | 实体 | 类图 4.1 | 可预订数量、条件扣减 |
+| `Order` | 实体 | 类图 4.1 | 订单状态与金额 |
+| `OrderItem` | 实体 | 类图 4.1 | 数量与单价快照 |
+| `StockChange` | 实体 | 类图 4.1 | 库存变化留痕 |
+| `OrderStatusLog` | 实体 | 类图 4.1 | 状态流转留痕 |
+
+图中**没有**新增类图中不存在的对象（未引入边界类或仓储类）；`«create»` 是构造消息，表示创建 `Order` / `OrderItem` 实例，不是新增操作。
+
+## 2 消息表
+
+| 编号 | 发送者 → 接收者 | 操作（与类图同名） | 参数 | 返回 | 对应 FR / 异常 |
+|---|---|---|---|---|---|
+| M1 | 顾客 → `OrderService` | `placeOrder(...)` | customerId、bouquetId、quantity、deliveryDate、fulfillmentType、idempotencyKey | 订单（订单号、状态、金额） | FR-05 |
+| M2 | `OrderService` → 自身 | 参数校验 | 数量 1—99、日期在可订窗口、履约方式合法 | 通过 / 拒绝 | E1、Q-02、Q-03 |
+| M3 | `OrderService` → 自身 | 按幂等键查已有订单 | idempotencyKey | 已有订单 / 空 | A1、NFR-02 |
+| M4 | `OrderService` → 顾客 | 返回首次订单 | orderNo、status、totalAmount | — | A1 |
+| M5 | `OrderService` → `Bouquet` | `reserve(qty)` | quantity | 成功 / 失败 | FR-05、B-05 |
+| M6 | `Bouquet` → `OrderService` | 失败返回 | 原因：库存不足 / 条件未命中 | — | E2、E5 |
+| M7 | `OrderService` → 顾客 | 拒绝下单 | 提示文本 | — | E2、E5 |
+| M8 | `Bouquet` → `OrderService` | 成功返回 | afterQty（扣减后剩余量） | — | B-05 |
+| M9 | `OrderService` → `Order` | `«create»` 新订单 | customerId、orderNo、totalAmount、deliveryDate、fulfillmentType | `Order` 实例（状态：有效） | FR-05 |
+| M10 | `OrderService` → `OrderItem` | `«create»` 新建明细 | bouquetId、quantity、unitPrice（快照） | `OrderItem` 实例 | FR-05、B-08 |
+| M11 | `OrderItem` → 自身 | `calculateAmount()` | — | amount = quantity × unitPrice | B-08 |
+| M12 | `OrderService` → `StockChange` | `record(...)` | changeType=下单扣减、quantityDelta=-qty、beforeQty、afterQty、orderId | 流水记录 | B-05、G3 |
+| M13 | `OrderService` → `OrderStatusLog` | `record(...)` | orderId、fromStatus=null、toStatus=有效、operatorId | 状态日志 | B-06、G3 |
+| M14 | `OrderService` → 顾客 | 返回订单号 | orderNo | — | FR-05 |
+
+## 3 三条路径的差别
+
+**正常路径（M1 → M2 通过 → M3 未命中 → M5 成功 → M8—M13 → M14）**
+校验通过、库存扣减成功，按"订单 → 明细 → 库存流水 → 状态日志"的顺序写入，最后返回订单号。
+
+**异常路径（M5 失败 → M6 → M7，位于 `opt [reserve 返回失败]`）**
+`reserve` 的条件更新未命中，表示库存不足（E2）或并发下已无余量（E5）。此时**不生成订单与明细、不写流水与日志**，库存保持原值，向顾客返回可定位的失败提示。与正常路径的差别在于：`Order`、`OrderItem` 两条构造消息根本不会发出。
+
+**备选路径（M3 命中 → M4，位于 `alt [命中幂等键]` 的第一段）**
+同一 `idempotencyKey` 的重复提交在**校验库存之前**被判重命中，直接返回首次订单，不再执行 M5—M13。差别在于：既不扣减、也不新增订单，且**不因当前库存为 0 而改判为"售罄"**（与 UC-03 A5、AC-UC03-09 一致）。
+
+> 图中 `alt` 的第一段是"命中幂等键 → 返回首单"，`else` 之后才是"未命中 → 继续校验并扣减"；两条互斥，不会同时发生。
+
+## 4 事务边界与写入顺序
+
+- M5 的 `reserve` 与 M9—M13 的写入在**同一事务**内：任一步失败（含 E2、E5、E6）整笔回滚，不留下"有订单无明细"或"扣了库存无订单"的中间态。
+- 写入顺序：`Bouquet.reserve` → `Order` → `OrderItem` → `StockChange` → `OrderStatusLog`。先扣库存再建订单，可让并发争抢在最早的一步失败退出。
+- 跨表一致性（`stock_change.bouquet_id` 与明细的 `bouquet_id` 相同、状态变化与日志同行数）由事务保证，MySQL 没有跨表 CHECK，见数据库设计走查。
+
+## 5 与类图、数据库的对齐
+
+- 消息名与 `design/README.md` 4.2 的操作表一致：`placeOrder`、`reserve`、`record`、`calculateAmount`；异常编号沿用 E1、E2、E5、A1。
+- 属性与 `orders`、`order_item` 字段对应：`totalAmount` ↔ `orders.total_amount`，`unitPrice` ↔ `order_item.unit_price`，`afterQty` ↔ `stock_change.after_qty`。
+- 本期一单一花束：图中只发一次 `«create» OrderItem`，与 `UNIQUE(order_id)` 一致。
+
+## 6 待确认与已知简化
+
+| 项 | 当前处理 | 若变更的影响 |
+|---|---|---|
+| 订单号生成 | 图中只体现"返回 orderNo"，不写算法 | 若课程要求规则，补到 M9 参数说明 |
+| 送达日期窗口 | 只写"校验日期合法性"，不写死天数（Q-03 未定稿） | E1 分支与 S1 给定数据需同步 |
+| 并发争抢的失败表现 | 归入 E5，与 E2 共用 M6/M7 的返回路径 | 若需区分提示文案，M6 拆两条 |
+| 取消流程 | 不在本图范围（由 D 的状态图与 C 的协作图覆盖） | — |
+
+## 变更记录
+
+| 版本 | 日期 | 内容 | 修改人 |
+|---|---|---|---|
+| v0.1 | 2026-11-30 | 初稿：M1—M14、alt/opt 两个组合片段、三条路径说明与事务边界；对象与消息名按 4.2 契约 | 何奕佳 |
