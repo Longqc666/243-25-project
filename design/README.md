@@ -236,12 +236,14 @@ S1、S3、S6 为正常场景，S2、S4、S5 为异常或边界场景；不得用
 
 ## 五、Issue 入口与认领
 
-| Issue | 角色 | 负责人 | 主责 | 状态 |
+| Issue | 角色 | 负责人 | 主责 | 分工时状态 |
 |---|---|---|---|---|
 | [#16](https://github.com/Longqc666/243-25-project/issues/16) | A（兼组长） | 庞华杰 | 类图、关键操作说明、合并 | 待认领 |
 | [#17](https://github.com/Longqc666/243-25-project/issues/17) | B | 何奕佳 | 顺序图、异常/备选交互 | 待认领 |
 | [#18](https://github.com/Longqc666/243-25-project/issues/18) | C | 庞延新 | 协作图、消息对应、6 场景汇总 | 待认领 |
 | [#19](https://github.com/Longqc666/243-25-project/issues/19) | D | 林伟翔 | 状态图、活动图、状态规则 | 待认领 |
+
+> 进度（2026-11-30）：A 的类图与关键操作说明 v0.1 已完成，见 [`design/class/class-model.md`](class/class-model.md)（提交 `d18eb11`）；其余进度以各 Issue 和 Projects 为准。
 
 认领方式：本人账号在对应 Issue 回复“认领”并给出计划完成时间；完成后勾选完成条件，留下提交 SHA 与文件路径，@ 检查人；检查人按 4.6 留记录后再关闭。进度状态在 [Projects #7](https://github.com/users/Longqc666/projects/7) 更新。
 
