@@ -17,6 +17,8 @@
 | 何奕佳 | 预订下单用例 | [#3](https://github.com/Longqc666/243-25-project/issues/3) |
 | 林伟翔 | 取消订单用例 | [#4](https://github.com/Longqc666/243-25-project/issues/4) |
 
+实验三（软件设计）按五类图重新分工，约定与检查闭环见 [design/README.md](design/README.md)；任务入口为 [#16](https://github.com/Longqc666/243-25-project/issues/16)（A 庞华杰）、[#17](https://github.com/Longqc666/243-25-project/issues/17)（B 何奕佳）、[#18](https://github.com/Longqc666/243-25-project/issues/18)（C 庞延新）、[#19](https://github.com/Longqc666/243-25-project/issues/19)（D 林伟翔）。
+
 ## 成果入口
 
 - [系统概述与范围](requirements/scope.md)
