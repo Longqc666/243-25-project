@@ -106,3 +106,11 @@
 - 输出：`er/er-overall.md` 与 PNG v0.2（合并花束域、R7 改 1:1）、`schema/user.md` v0.2（DDL 补 REGEXP CHECK、W-06 验收、D-06）、`review/order-domain-by-user-2026-11-17.md`（对订单域的四项检查）、`database/README.md` v0.3、`walkthrough.md` 组长复核、`03_实验二_互评与提交记录.docx`（本地）、个人报告 v0.2。
 - 采用：U-01/U-02 的 DDL 校验采纳；U-03/U-04/U-05 按建议改写；U-06 由本人定为 D-06（停用联动下架）；O-02 转给何奕佳补充，未代其确认。
 - 人工核验：ER 与四域字典、relations 的 13 条外键逐条对照；未执行 SQL；未代写他人报告、未代签互评结论；S3 保留“待林伟翔确认”标记。
+
+## 林伟翔 2026-12-01 实验三 D
+
+- 工具：ChatGPT 辅助梳理跨图规则、走查与类图检查意见，Python 生成 draw.io XML 与 PNG。
+- 输入：main@b6b6aae 的 UC-03/UC-04、小组建模约定、类图、顺序图、数据库字典及共享六场景。
+- 修改：补活动起点与异常汇合，修正扣减与写日志的路径；拆分合法重放、键绑定错误和并发复查；核对 S3/S4 的状态、库存、版本及流水。
+- 核验：检查可编辑图的节点和连线、PNG 可读性及宽度，并逐项对照模型说明与走查。均为设计推演，未运行程序。C 的实际复核仍待补。
+- 相关记录：[两图提交](https://github.com/Longqc666/243-25-project/commit/710a8b25aebb85985a6ed0540c538d84c448509b)、[Issue #19](https://github.com/Longqc666/243-25-project/issues/19)、[类图交叉检查](https://github.com/Longqc666/243-25-project/issues/16#issuecomment-7314147610)。
