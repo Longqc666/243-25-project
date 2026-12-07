@@ -1,0 +1,198 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="24.0.0">
+  <diagram id="collab-uc03" name="UC-03 协作图">
+    <mxGraphModel dx="2400" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="UC-03 预订下单协作图（v0.2）" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=50;fontColor=#182536;fontStyle=1;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="75.0" y="35.0" width="2250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="由顺序图 v0.2 转换  ·  消息编号 M1—M15" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=32;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="75.0" y="109.5" width="2250" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="Customer" value="顾客" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="54" y="520" width="326" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="Customer-role" value="外部参与者" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="63.0" y="587.0" width="308" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderService" value=":OrderService" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="880" y="520" width="640" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderService-role" value="应用服务 / 事务与幂等" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="889.0" y="587.0" width="622" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Bouquet" value=":Bouquet" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="2018" y="520" width="328" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="Bouquet-role" value="花束与库存" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="2027.0" y="587.0" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Order" value=":Order" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="54" y="1100" width="434" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Order-role" value="订单" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="63.0" y="1167.0" width="416" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderItem" value=":OrderItem" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="550" y="1100" width="506" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderItem-role" value="订单明细" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="559.0" y="1167.0" width="488" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="StockChange" value=":StockChange" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="1100" width="460" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="StockChange-role" value="库存流水" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1309.0" y="1167.0" width="442" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderStatusLog" value=":OrderStatusLog" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#f1f5f9;strokeColor=#334155;strokeWidth=3;fontFamily=Microsoft YaHei;fontSize=38;fontStyle=5;fontColor=#182536;verticalAlign=top;spacingTop=22;" vertex="1" parent="1">
+          <mxGeometry x="1880" y="1100" width="466" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="OrderStatusLog-role" value="状态日志" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1889.0" y="1167.0" width="448" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="M1" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=1.0;exitY=0.15789473684210525;exitDx=0;exitDy=0;entryX=0.0;entryY=0.15789473684210525;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="Customer" target="OrderService" data-message="M1　placeOrder(customerId, bouquetId, qty, date, type, key)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M2" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0546875;exitY=0.0;exitDx=0;exitDy=0;entryX=0.2734375;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="OrderService" data-message="M2　校验登录与幂等键">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915" y="332" />
+              <mxPoint x="1055" y="332" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M3" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.7265625;exitY=0.0;exitDx=0;exitDy=0;entryX=0.9453125;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="OrderService" data-message="M3　按 idempotencyKey 查已有订单">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1345" y="332" />
+              <mxPoint x="1485" y="332" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M4" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0;exitY=0.39473684210526316;exitDx=0;exitDy=0;entryX=1.0;entryY=0.39473684210526316;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" edge="1" parent="1" source="OrderService" target="Customer" data-message="M4　返回首次订单（A1）">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M5" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.390625;exitY=0.0;exitDx=0;exitDy=0;entryX=0.609375;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="OrderService" data-message="M5　业务校验（E1）">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1130" y="332" />
+              <mxPoint x="1270" y="332" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M6" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=1.0;exitY=0.15789473684210525;exitDx=0;exitDy=0;entryX=0.0;entryY=0.15789473684210525;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="Bouquet" data-message="M6　reserve(qty, expectedVersion)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M7" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" edge="1" parent="1" source="Bouquet" target="OrderService" data-message="M7　失败：库存不足（E2）或条件未命中（E5）">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M8" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0;exitY=0.631578947368421;exitDx=0;exitDy=0;entryX=1.0;entryY=0.631578947368421;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" edge="1" parent="1" source="OrderService" target="Customer" data-message="M8　拒绝下单（E2 / E5）">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M9" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0;exitY=0.8421052631578947;exitDx=0;exitDy=0;entryX=1.0;entryY=0.8421052631578947;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" edge="1" parent="1" source="Bouquet" target="OrderService" data-message="M9　返回扣减后剩余量">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M10" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.1296875;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="Order" data-message="M10　«create» 新订单（状态：有效）">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="963" y="840" />
+              <mxPoint x="271" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M11" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.359375;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="OrderItem" data-message="M11　«create» 明细 + unitPrice 快照">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1110" y="960" />
+              <mxPoint x="803" y="960" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M12" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.2490118577075099;exitY=1.0;exitDx=0;exitDy=0;entryX=0.7707509881422925;entryY=1.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderItem" target="OrderItem" data-message="M12　calculateAmount()">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="676" y="1310" />
+              <mxPoint x="940" y="1310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M13" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.640625;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="StockChange" data-message="M13　record(下单扣减, -qty)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1290" y="960" />
+              <mxPoint x="1530" y="960" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M14" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.8703125;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="OrderService" target="OrderStatusLog" data-message="M14　record(null → 有效)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1437" y="840" />
+              <mxPoint x="2113" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="M15" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;html=0;endArrow=block;endFill=1;strokeColor=#334155;strokeWidth=3;exitX=0.0;exitY=0.868421052631579;exitDx=0;exitDy=0;entryX=1.0;entryY=0.868421052631579;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=5 4;" edge="1" parent="1" source="OrderService" target="Customer" data-message="M15　返回订单号">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="M1-label" value="M1  placeOrder(...)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="390.0" y="506.0" width="480" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M2-label" value="M2  登录 / 键" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="880.0" y="276" width="210" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M3-label" value="M3  幂等查询" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1310.0" y="276" width="210" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M4-label" value="M4  返回首次订单 (A1)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="390.0" y="549.0" width="480" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M5-label" value="M5  业务校验" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1095.0" y="276" width="210" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M6-label" value="M6  reserve(qty, expectedVersion)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1524.0" y="506.0" width="490" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M7-label" value="M7  失败 (E2 / E5)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1529.0" y="569.0" width="480" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M8-label" value="M8  拒绝下单（E2 / E5）" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="390.0" y="594.0" width="480" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M9-label" value="M9  返回扣减后剩余量" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1524.0" y="634.0" width="490" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M10-label" value="M10  «create» 新订单" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="305.0" y="791.0" width="590" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M11-label" value="M11  «create» 明细 + 单价快照" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=30;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="817.0" y="979.0" width="446" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M12-label" value="M12  calculateAmount()" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="513.0" y="1331.0" width="580" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M13-label" value="M13  record(下单扣减, -qty)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1270.0" y="911.0" width="620" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M14-label" value="M14  record(null → 有效)" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="1490.0" y="791.0" width="600" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="M15-label" value="M15  返回订单号" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=34;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="390.0" y="639.0" width="480" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="normal" value="正常：M1–M3（未命中）→ M5 → M6 → M9–M15；事务提交后返回。" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=32;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="75.0" y="1399.0" width="2250" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="alternative" value="A1：M3 合法命中 → M4；扣减失败：M6 → M7 → M8；M5 业务校验不通过 → E1。" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=31;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="75.0" y="1461.0" width="2250" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="实线＝调用 / 构造，虚线＝返回。E1 返回未独立编号；字段以消息对应说明为准。" style="text;html=0;strokeColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=visible;connectable=0;fontFamily=Microsoft YaHei;fontSize=30;fontColor=#182536;fontStyle=0;fillColor=none;" vertex="1" parent="1" connectable="0">
+          <mxGeometry x="75.0" y="1518.0" width="2250" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
