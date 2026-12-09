@@ -1,0 +1,30 @@
+# Java / Maven
+code/backend/target/
+*.class
+*.jar
+*.war
+
+# Node / Vite
+node_modules/
+code/frontend/dist/
+code/frontend/.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 本地配置与密钥：真实数据库密码、令牌不得入库
+code/backend/src/main/resources/application-local.yml
+**/application-local.yml
+.env.local
+*.local.yml
+
+# 运行期上传文件（图片等），只保留源码与样例
+code/backend/files/
+files/
+
+# 系统与日志
+.DS_Store
+Thumbs.db
+*.log
