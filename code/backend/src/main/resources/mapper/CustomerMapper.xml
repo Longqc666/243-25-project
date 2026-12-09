@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CustomerMapper">
+
+    <insert id="insert" parameterType="com.example.entity.Customer" useGeneratedKeys="true">
+        insert into Customer(username, password, name, avatar, address, phone, role)
+        values (#{username}, #{password}, #{name}, #{avatar}, #{address}, #{phone}, #{role})
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.Customer">
+        update Customer set username = #{username}, password = #{password}, name = #{name}, avatar = #{avatar}, address = #{address}, phone = #{phone}, role = #{role}
+        where id = #{id}
+    </update>
+
+</mapper>
