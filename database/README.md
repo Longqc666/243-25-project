@@ -73,4 +73,20 @@ mysql -u root -p -e "SOURCE database/migration_v2.sql"
 | 订单 | 旧字段保留，`order_no IS NOT NULL` 标识 v2 订单。新流程沿用 `customerId`，新字段通过 Mapper 映射到对应 Java 属性。MySQL 键按代码分工表在顾客内唯一，服务层仍需核对当前顾客、目标订单及原请求。 |
 | 库存 | `RESERVE` / `RELEASE` 分别记录扣减、回补，单个订单每类至多一条。商家调整为 `ADJUST`，不关联订单。下单和取消的原子更新由相应服务实现。 |
 
+### 字段值域
+
+检索、发布和详情共用同一套取值，避免自由输入与存量数据对不上。`code/frontend/src/views/Search.vue` 的颜色下拉按本表生成；新增取值要同时改这里、迁移脚本和前端选项。
+
+| 字段 | 允许值 | 约束来源 |
+| --- | --- | --- |
+| `flower.status` | `ON_SHELF`、`OFF_SHELF` | `ck_flower_status` |
+| `flower.color` | `红色`、`白色`、`黄色`、`粉色`、`紫色`、`蓝色`、`橙色`，统一存全称 | 本约定 + 前端下拉 |
+| `flower.category` | 花材名（玫瑰、百合、向日葵、郁金香…），可为空 | 本约定 |
+| `flower.occasion` | 场景词（表白、道歉、祝福、生日、纪念日…），可为空 | 本约定 |
+| `orders.status` | `VALID`、`CANCELLED`、`COMPLETED` | `ck_orders_v2_header` |
+| `stock_change.change_type` | `RESERVE`、`RELEASE`、`ADJUST` | `ck_stock_change_type` |
+| `order_status_log.to_status` | `VALID`、`CANCELLED` | `ck_order_status_log_transition` |
+
+检索对 `flower.color` 用 `LIKE` 做包含匹配，输入「红」也能命中「红色」；但发布和存量数据必须按全称写入，否则输入「红色」筛不到存成「红」的记录。检索只返回 `status = 'ON_SHELF' AND stock > 0` 的花束，库存为 0 视为售罄、不进入列表，详情页才显示状态。
+
 `earliest_delivery_date` 是为 UC-03 与 UC-06 共用日期来源预留的可空字段。Q-03 定稿前无配置的详情显示“待确认”。B、D 接入前按上述字段映射，并确认组内设计中全局请求键与代码分工中顾客内请求键的差异。
