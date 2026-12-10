@@ -9,6 +9,7 @@
 | `schema.sql` | 与当前代码实体/Mapper 对齐的 5 张表：`admin`、`customer`、`employee`、`flower`、`orders` |
 | `migration_v2.sql` | 在基线上扩充花束、订单头、订单明细及两类流水 |
 | `seed_dev.sql` | 本地演示账号与 3 条花束数据，可重复执行（按 username/name 判重） |
+| `seed_demo_v2.sql` | v2 演示花束：7 条可售（覆盖下拉里全部颜色）+ 1 条售罄样本，可重复执行（按 name 判重），需先执行迁移 |
 
 ## 初始化步骤
 
@@ -25,7 +26,15 @@
    mysql -uroot -p < database/seed_dev.sql
    ```
 
-4. 配置后端连接。不要改仓库里的 `application.yml` 写死密码；复制
+4. 可选：导入 v2 演示花束（先完成下方「v2 迁移」再执行，否则没有新字段）：
+
+   ```powershell
+   mysql -uroot -p < database/seed_demo_v2.sql
+   ```
+
+   导完检索页能看到 7 条花束；`红玫瑰·典藏款` 库存为 0，用于演示"已售罄只出现在详情页"。
+
+5. 配置后端连接。不要改仓库里的 `application.yml` 写死密码；复制
    `code/backend/src/main/resources/application-local.yml.example` 为
    `application-local.yml`，填写本机密码，或以环境变量注入：
 
