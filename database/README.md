@@ -7,6 +7,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `schema.sql` | 与当前代码实体/Mapper 对齐的 5 张表：`admin`、`customer`、`employee`、`flower`、`orders` |
+| `migration_v2.sql` | 在基线上扩充花束、订单头、订单明细及两类流水 |
 | `seed_dev.sql` | 本地演示账号与 3 条花束数据，可重复执行（按 username/name 判重） |
 
 ## 初始化步骤
@@ -50,3 +51,26 @@
 - 新增字段/表写 `database/migration_vN.sql`，并在 PR 中说明影响的实体、Mapper、接口和测试。
 - 迁移脚本必须可重复执行或有明确的版本前置条件；不要写 `DROP DATABASE` 或无条件下删除数据。
 - 新字段至少覆盖分工表中的 FR-01/FR-02（商家归属、状态、分类、场景）与 FR-05/FR-07（订单明细、库存流水、状态流水）。
+
+
+### v2 迁移与恢复
+
+暂停本地后端写入。新环境先执行基线，已有基线的环境从备份步骤开始。在项目根目录运行，密码由客户端交互输入。
+
+```powershell
+mysql -u root -p -e "SOURCE database/schema.sql"
+mysqldump -u root -p --databases FlowerShopSystem --result-file=before-migration-v2.sql
+mysql -u root -p -e "SOURCE database/migration_v2.sql"
+```
+
+在独立开发实例上核对两种路径。第一种先从空库初始化基线再迁移。第二种先导入 `seed_dev.sql`、保留一条旧订单再迁移，核对原订单与花束仍在、旧花束默认下架。重复执行同一迁移，核对列、表和记录数量保持一致。DDL 会逐条提交。中断后先确认失败原因，再重跑完整脚本。若需要撤销，在另一实例从迁移前备份恢复并核对记录，再切换连接。迁移后的新增数据需要单独导出保留。
+
+### 共享字段
+
+| 模块 | 对齐内容 |
+| --- | --- |
+| 花束 | 商家由当前认证服务映射到 `employee.id`。发布默认 `OFF_SHELF`，上架操作写 `listed_at`。旧花束保留原库存与价格，补归属后由商家决定上架。颜色、场景、节日及最早送达日可以为空。 |
+| 订单 | 旧字段保留，`order_no IS NOT NULL` 标识 v2 订单。新流程沿用 `customerId`，新字段通过 Mapper 映射到对应 Java 属性。MySQL 键按代码分工表在顾客内唯一，服务层仍需核对当前顾客、目标订单及原请求。 |
+| 库存 | `RESERVE` / `RELEASE` 分别记录扣减、回补，单个订单每类至多一条。商家调整为 `ADJUST`，不关联订单。下单和取消的原子更新由相应服务实现。 |
+
+`earliest_delivery_date` 是为 UC-03 与 UC-06 共用日期来源预留的可空字段。Q-03 定稿前无配置的详情显示“待确认”。B、D 接入前按上述字段映射，并确认组内设计中全局请求键与代码分工中顾客内请求键的差异。
