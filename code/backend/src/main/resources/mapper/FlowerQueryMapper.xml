@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.FlowerQueryMapper">
+    <select id="search" resultType="com.example.entity.Flower">
+        SELECT f.id, f.name, f.image, f.price, f.stock
+        FROM flower f
+        WHERE f.status = 'ON_SHELF' AND f.stock &gt; 0
+        <if test="criteria.keyword != null">
+            AND f.name LIKE #{criteria.keyword} ESCAPE '!'
+        </if>
+        <if test="criteria.theme != null">
+            AND (f.meaning LIKE #{criteria.theme} ESCAPE '!' OR f.occasion LIKE #{criteria.theme} ESCAPE '!')
+        </if>
+        <if test="criteria.color != null">
+            AND f.color LIKE #{criteria.color} ESCAPE '!'
+        </if>
+        <if test="criteria.festival != null">
+            AND f.festival LIKE #{criteria.festival} ESCAPE '!'
+        </if>
+        <if test="criteria.minPrice != null">
+            AND f.price &gt;= #{criteria.minPrice}
+        </if>
+        <if test="criteria.maxPrice != null">
+            AND f.price &lt;= #{criteria.maxPrice}
+        </if>
+        ORDER BY
+        <choose>
+            <when test="criteria.sort == 'price_asc'">f.price ASC,</when>
+            <when test="criteria.sort == 'price_desc'">f.price DESC,</when>
+        </choose>
+        f.listed_at DESC, f.id DESC
+    </select>
+
+    <select id="find" resultType="com.example.entity.FlowerCatalogEntry">
+        SELECT f.id, f.name, f.image, f.price, f.stock, f.meaning, f.status, f.occasion,
+               f.earliest_delivery_date AS earliestDeliveryDate, s.name AS merchantName
+        FROM flower f
+        LEFT JOIN employee s ON s.id = f.merchant_id
+        WHERE f.id = #{id}
+    </select>
+</mapper>

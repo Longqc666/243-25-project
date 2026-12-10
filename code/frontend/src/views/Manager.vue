@@ -31,6 +31,7 @@
               <span>商  店</span>
             </template>
             <el-menu-item index="/flower"><el-icon><ShoppingCart /></el-icon><span>商  品</span></el-menu-item>
+            <el-menu-item index="/flowers"><el-icon><ShoppingCart /></el-icon><span>选购花束</span></el-menu-item>
             <el-menu-item index="/orders"><el-icon><Tickets /></el-icon><span>订  单</span></el-menu-item>
           </el-sub-menu>
           <el-sub-menu v-if="data.user.role === 'ADMIN'" index="3">

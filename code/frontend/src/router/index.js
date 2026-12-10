@@ -20,6 +20,8 @@ const router = createRouter({
         { path: 'orders', component: () => import('@/views/manager/Orders.vue')},
       ]
     },
+    { path: '/flowers', name: 'flower-search', component: () => import('@/views/Search.vue') },
+    { path: '/flowers/:id', name: 'flower-detail', component: () => import('@/views/FlowerDetail.vue') },
     { path: '/login', component: () => import('@/views/Login.vue')},
     { path: '/register', component: () => import('@/views/Register.vue')},
   ]
