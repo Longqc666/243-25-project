@@ -1,10 +1,10 @@
 # 下单主流程活动图与流程说明（实验三 · D）
 
 > 鲜花预订与交易平台 · 第 25 组
-> 版本：v0.1（2026-12-01）　主责：林伟翔（D）　交叉检查：庞延新（C）
-> 基线：[`main@b6b6aae`](https://github.com/Longqc666/243-25-project/commit/b6b6aae0a96423db97579e7d5bee098f0e8f857e)。依据[建模约定](../README.md) §4.1—§4.3、[类图与操作契约](../class/class-model.md) §4.1/§4.3、[顺序图](../sequence/place-order.md)、[UC-03 预订下单](../../requirements/uc-03-place-order.md)、[订单表](../../database/schema/order.md)和[花束表](../../database/schema/bouquet.md)数据字典。
+> 版本：v0.2（2026-12-09）　主责：林伟翔（D）　交叉检查：庞延新（C）
+> 修订基线为 [`main@e36722c`](https://github.com/Longqc666/243-25-project/commit/e36722c2aea2e3cd626da09c09fe4c98cb1e629d)。依据[建模约定](../README.md) §4.1—§4.4、[类图与操作契约](../class/class-model.md) §4.1/§4.3、[顺序图 v0.3](https://github.com/Longqc666/243-25-project/blob/e36722c2aea2e3cd626da09c09fe4c98cb1e629d/design/sequence/place-order.md#2-消息表)、[UC-03 预订下单](../../requirements/uc-03-place-order.md)、[订单表](../../database/schema/order.md)和[花束表](../../database/schema/bouquet.md)数据字典。
 > 图源：`place-order-activity-v0.1.drawio` ｜ 导出：`place-order-activity-v0.1.png`
-> 检查状态：待庞延新在 [Issue #19](https://github.com/Longqc666/243-25-project/issues/19) 复核。场景均为设计推演，未运行程序。
+> 庞延新已在 #19 留下初稿复核意见，本次修订稿待复核。场景均为设计推演，未运行程序。[初稿复核记录](https://github.com/Longqc666/243-25-project/issues/19#issuecomment-7478328990)
 
 ## 1 范围与泳道
 
@@ -18,7 +18,7 @@
 
 ## 2 活动图
 
-![下单主流程活动图 v0.1](place-order-activity-v0.1.png)
+![下单主流程活动图 v0.2](place-order-activity-v0.1.png)
 
 实心圆为起点，双圆环为终点。菱形 D1—D4 是判定，G1 是失败路径的合并节点。A1 单独返回首单结果后结束。
 
@@ -29,14 +29,14 @@
 | **N1** | 提交预订 | 调用 `OrderService.placeOrder(customerId, bouquetId, quantity, deliveryDate, fulfillmentType, idempotencyKey)`（M1） |
 | **N2 / D1** | 校验身份并解析请求 | 以登录态确认顾客身份与角色，校验幂等键并解析必要字段。无法识别顾客或请求时走 E1 |
 | **N3 / D2** | 判重并核验原请求 | 查询 `orders.idempotency_key`。命中且顾客、花束、数量、送达日期和履约方式均与首单一致，则走 A1。命中但绑定不匹配走 E1。无记录才进入 N4 |
-| **N4 / D3** | 校验新请求和可预订性 | 校验数量 1—99、送达日期窗口（沿用 Q-03）和履约方式。读取同一版本的花束状态、余量和报价，调用 `Bouquet.isAvailable()`。参数非法走 E1，已下架或余量不足走 E2，通过后进入 N5 |
-| **N5 / D4** | 条件扣减库存 | `Bouquet.reserve(qty)` 校验仍为已上架、`stock_qty >= qty` 且版本等于 N4 读到的版本。成功扣减、递增版本并返回扣减后余量（M8）。并发变化导致条件未命中走 E5（M6） |
-| **N6** | 创建订单 | 创建状态为有效的 `Order`（M9），保存订单号、顾客、送达日期、履约方式、下单键和金额合计 |
-| **N7** | 创建明细并计算行金额 | 创建本期唯一 `OrderItem`（M10），按 N4 的同版本报价保存成交价并调用 `calculateAmount()`（M11），确保行金额与订单合计相等 |
-| **N8** | 记入库存流水 | `StockChange.record(...)`（M12）追加下单扣减，登记订单、花束、可归属的操作者、变化量和变更前后余量 |
-| **N9** | 记入状态日志 | `OrderStatusLog.record(...)`（M13）追加创建日志，`fromStatus=null`，`toStatus=有效` |
+| **N4 / D3** | 校验新请求和可预订性 | 仅在 D2 未命中时校验数量 1—99、送达日期窗口（沿用 Q-03）和履约方式（M5）。读取同一版本的花束状态、余量和报价，调用 `Bouquet.isAvailable()`。参数非法走 E1，已下架或余量不足走 E2，通过后进入 N5 |
+| **N5 / D4** | 条件扣减库存 | 调用 `Bouquet.reserve(qty, expectedVersion)`（M6），校验仍为已上架、`stock_qty >= qty` 且版本等于 N4 读到的版本。成功后递增版本，由 M9 返回扣减后的余量 `afterQty`。扣减失败由 M7 向订单服务返回失败原因，订单服务通过 M8 提示顾客。并发条件未命中走 E5 |
+| **N6** | 创建订单 | 创建状态为有效的 `Order`（M10），保存订单号、顾客、送达日期、履约方式、下单键和金额合计 |
+| **N7** | 创建明细并计算行金额 | 创建本期唯一 `OrderItem`（M11），按 N4 的同版本报价保存成交价并调用 `calculateAmount()`（M12），确保行金额与订单合计相等 |
+| **N8** | 记入库存流水 | `StockChange.record(...)`（M13）追加下单扣减，登记订单、花束、可归属的操作者、变化量和变更前后余量 |
+| **N9** | 记入状态日志 | `OrderStatusLog.record(...)`（M14）追加创建日志，`fromStatus=null`，`toStatus=有效` |
 | **N10** | 提交事务 | N5、N6—N9 构成同一事务。任一步写入失败时整体回滚 |
-| **N11** | 返回订单结果 | 事务提交成功后返回订单（M14），包括订单号、状态、金额和下单时间 |
+| **N11** | 返回订单号 | 事务提交成功后，订单服务向顾客返回订单号 `orderNo`（M15） |
 
 正常路径依次经过 N5 → N6 → N7 → N8 → N9 → N10 → N11。G1 合并 E1、E2、E5 并返回对应失败原因。
 
@@ -44,33 +44,38 @@
 
 | 出口 | 分支点 | 响应 | 数据结果 |
 |---|---|---|---|
-| **E1** | D1 身份或请求格式有误、D2 键命中但请求不匹配、D3 新请求参数无效 | 返回可定位的输入错误。键冲突时不披露首单或其他顾客的信息 | 本请求无写入 |
+| **E1** | D1 身份或请求格式有误、D2 键命中但请求不匹配、D3 新请求参数无效 | 返回对应错误。D2 键绑定不匹配对应顺序图的 M4′ 注释，响应不披露首单或其他顾客的信息 | 本请求无写入 |
 | **A1** | D2 键与首单匹配 | 返回首次订单结果（M4）。商品下架、当前余量或日期窗口变化不影响已提交首单重放 | 本请求无写入 |
-| **E2** | D3 花束当前不可预订 | 提示下架、售罄或余量不足 | 本请求无写入 |
-| **E5** | D4 扣减条件因并发变化未命中 | 返回冲突提示并请顾客刷新（M6/M7） | 失败事务无持久化写入，其他成功事务的变更保留 |
+| **E2** | D3 花束当前不可预订，或 M6 扣减时发现库存不足 | D3 直接进入失败合并节点 G1。扣减时库存不足由 M7 返回原因，经 G1 向顾客发出 M8 提示 | 本请求无写入 |
+| **E5** | D4 扣减条件因并发变化未命中 | M7 将并发失败原因返回订单服务，回滚本次事务，经 G1 向顾客发出 M8 冲突提示 | 失败事务无持久化写入，其他成功事务的变更保留 |
 | **写入失败** | N5—N10 事务内任一步失败 | 回滚并返回失败，图上在事务节点说明 | 本请求的库存、版本、订单、明细、流水和日志无部分写入 |
 
 下单键由 `orders.idempotency_key UNIQUE` 保护。并发新请求若在插入时触发同键冲突，先回滚失败事务，再读取先前已提交记录并按 D2 的匹配规则处理。此约束与库存条件更新共同保证同一个提交请求只产生一次业务写入。
 
 ## 5 事务与操作对照
 
-- `Bouquet.isAvailable()` 和 `reserve(qty)` 分别对应当前可预订性查询与条件写入。扣减成功才进入写单，并满足 `bouquet.stock_qty >= 0`。报价使用条件更新匹配的同一版本。
-- `OrderItem.calculateAmount()` 计算唯一明细金额。提交前核对 `orders.total_amount = order_item.amount`，使用 `order_item.order_id UNIQUE` 约束明细数量上限。
-- `StockChange.record(...)` 以实际库存变更填写 `after_qty = before_qty + quantity_delta`，对同一订单的扣减受 `stock_change UNIQUE(order_id, change_type)` 约束。`OrderStatusLog.record(...)` 与业务状态同事务追加。
+- `Bouquet.isAvailable()` 对应 N4 的可预订性查询，`Bouquet.reserve(qty, expectedVersion)` 对应 M6 条件写入。收到 M9 返回的 `afterQty` 后才建单。库存满足 `bouquet.stock_qty >= 0`，成交报价取本次扣减匹配的版本。
+- M11 创建唯一明细，M12 调用 `OrderItem.calculateAmount()` 计算明细金额。提交前核对 `orders.total_amount = order_item.amount`，使用 `order_item.order_id UNIQUE` 约束明细数量上限。
+- M13 调用 `StockChange.record(...)`，以实际库存变更填写 `after_qty = before_qty + quantity_delta`。同一订单的扣减受 `stock_change UNIQUE(order_id, change_type)` 约束。M14 调用 `OrderStatusLog.record(...)`，两类记录与业务变更同事务追加。
+- N10 提交成功后，N11 通过 M15 返回已生成的 `orderNo`。
 
-## 6 与现有顺序图的对应
+## 6 与顺序图 v0.3 的对应
 
-| 活动 | 顺序图对应 | 需与组内同步的口径 |
+| 活动 | 顺序图对应 | 对应说明 |
 |---|---|---|
 | N1 | M1 | 顾客发起 `placeOrder` |
-| N2、N4 | M2 与 M5 前置 | M2 的身份和解析在 N2。当前业务条件校验放在 N4，待 B 同步顺序图的校验位置（C01） |
-| N3 / A1 | M3 / M4 | 返回前核验键绑定、顾客和原请求（C01） |
-| N5 / D4 | M5 / M6 / M8 | 将同版本报价、上架状态、余量和版本条件写清（C02） |
-| G1 | M7 对应顺序图的 E2/E5 | E1 也复用活动图失败合并，后续由 B 补齐顺序图相应出口（C03） |
-| N6—N9 | M9—M13 | 成交明细与订单合计一致，库存流水带所需关联及前后数量（C04） |
-| N10—N11 | 事务提交后 M14 | 本图沿用 `placeOrder` 的订单返回契约，顺序图 M14 当前仅标订单号（C04） |
+| N2 / D1 | M2 | 基本身份和请求格式校验 |
+| N3 / D2、A1 | M3、M4，及 M4′ 注释 | 核对顾客与原请求。匹配返回首单，不匹配拒绝，无记录进入 N4 |
+| N4 / D3 | M5 | 判重未命中后检查数量、送达日期和履约方式，同版本读取花束状态、余量和报价 |
+| N5 / D4 | M6、M7、M9 | M6 携带 `expectedVersion`。成功由 M9 返回 `afterQty`，失败由 M7 返回原因 |
+| G1 | 扣减失败时对应 M8 | 失败出口合并 E1、E2、E5。M8 表示扣减失败后的顾客提示，D1—D3 的前置拒绝也经 G1 |
+| N6 | M10 | 创建有效订单 |
+| N7 | M11、M12 | 创建唯一明细并计算行金额 |
+| N8 | M13 | 追加库存扣减流水 |
+| N9 | M14 | 追加订单创建日志 |
+| N10—N11 | 提交事务后发送 M15 | 提交成功后只向顾客返回订单号 `orderNo` |
 
-消息编号沿用现有基线。C01—C04 的跨图修订由对应作者确认后同步，活动图先明确需求、类操作和数据约束的落点。
+M15 的返回字段以何奕佳在 #18 的复核确认为依据。A1 仍按 M4 返回经核验的首次订单结果。[返回字段复核记录](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454)
 
 ## 7 场景对应
 
@@ -85,3 +90,4 @@
 | 版本 | 日期 | 内容 | 修改人 |
 |---|---|---|---|
 | v0.1 | 2026-12-01 | 初稿覆盖三泳道、正常及失败路径。明确起止及失败合并、幂等判重顺序、同版本扣减与两类日志的事务边界 | 林伟翔 |
+| v0.2 | 2026-12-09 | 按 #19 初稿复核及顺序图 v0.3 同步消息编号、扣减版本参数、失败响应和 M15 订单号返回 | 林伟翔 |
