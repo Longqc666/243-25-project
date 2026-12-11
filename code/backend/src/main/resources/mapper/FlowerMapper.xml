@@ -4,14 +4,66 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.mapper.FlowerMapper">
 
-    <insert id="insert" parameterType="com.example.entity.Flower" useGeneratedKeys="true">
-        insert into flower(name, image, meaning, price, stock)
-        values (#{name}, #{image}, #{meaning}, #{price}, #{stock})
+    <!-- 发布：归属/状态/时间戳由服务层决定，这里只负责落库 -->
+    <insert id="insert" parameterType="com.example.entity.Flower" useGeneratedKeys="true" keyProperty="id">
+        insert into flower(name, image, meaning, price, stock, merchant_id, status,
+                           category, occasion, color, festival, earliest_delivery_date, listed_at, version)
+        values (#{name}, #{image}, #{meaning}, #{price}, #{stock}, #{merchantId}, #{status},
+                #{category}, #{occasion}, #{color}, #{festival}, #{earliestDeliveryDate}, #{listedAt}, #{version})
     </insert>
 
+    <!-- 更新：不写 merchant_id，归属只由服务层从登录态维护；version 自增做乐观锁 -->
     <update id="updateById" parameterType="com.example.entity.Flower">
-        update flower set name = #{name}, image = #{image}, meaning = #{meaning}, stock = #{stock}, price = #{price}
+        update flower
+        set name = #{name},
+            image = #{image},
+            meaning = #{meaning},
+            price = #{price},
+            stock = #{stock},
+            status = #{status},
+            category = #{category},
+            occasion = #{occasion},
+            color = #{color},
+            festival = #{festival},
+            earliest_delivery_date = #{earliestDeliveryDate},
+            listed_at = #{listedAt},
+            version = version + 1
         where id = #{id}
+          and version = #{version}
     </update>
+
+    <select id="selectPageAll" resultType="com.example.entity.Flower">
+        select * from flower
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and name like concat('%', #{keyword}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+        order by id desc
+    </select>
+
+    <select id="selectPageByMerchant" resultType="com.example.entity.Flower">
+        select * from flower
+        where merchant_id = #{merchantId}
+        <if test="keyword != null and keyword != ''">
+            and name like concat('%', #{keyword}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        order by id desc
+    </select>
+
+    <select id="countByNameAndMerchant" resultType="int">
+        select count(*) from flower
+        where name = #{name}
+          and merchant_id = #{merchantId}
+        <if test="excludeId != null">
+            and id != #{excludeId}
+        </if>
+    </select>
 
 </mapper>

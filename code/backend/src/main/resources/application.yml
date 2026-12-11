@@ -24,3 +24,9 @@ mybatis:
 
 # 文件上传的前缀url
 fileBaseUrl: ${ZK_FILE_BASE_URL:http://localhost:9091}
+
+app:
+  auth:
+    # 临时开关：登录鉴权（分工表 C6）合入前，允许前端用 X-User-Id / X-User-Role 声明身份，
+    # 仅用于本地联调。C6 合入后必须设为 false，并改由拦截器写入 CurrentUser。
+    dev-header-identity: ${APP_DEV_HEADER_IDENTITY:true}

@@ -3,6 +3,7 @@ package com.example.service;
 import com.example.entity.Flower;
 import com.example.entity.FlowerCatalogEntry;
 import com.example.entity.FlowerSearchCriteria;
+import com.example.entity.FlowerStatus;
 import com.example.mapper.FlowerQueryMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -45,7 +46,7 @@ public class FlowerQueryService {
                          String occasion, BigDecimal price, Integer stock, String merchantName,
                          LocalDate earliestDeliveryDate) {
         private static Detail from(FlowerCatalogEntry flower) {
-            if (!"ON_SHELF".equals(flower.getStatus())) {
+            if (flower.getStatus() != FlowerStatus.ON_SHELF) {
                 return new Detail(flower.getId(), "OFF_SHELF", false, null, null, null, null,
                         null, null, null, null);
             }
