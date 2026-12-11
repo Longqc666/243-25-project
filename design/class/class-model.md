@@ -1,10 +1,10 @@
 # 类图与关键操作说明（实验三 · A）
 
 > 鲜花预订与交易平台 · 第 25 组 · 组长：庞华杰
-> 版本：v0.1（2026-11-30）　主责：庞华杰（A，兼组长）　交叉检查：林伟翔（D）
-> 依据：[`design/README.md`](../README.md) v0.1、[需求简表](../../requirements/requirements.md)、[UC-03](../../requirements/uc-03-place-order.md)、[UC-04](../../requirements/uc-04-cancel-order.md)、[订单表](../../database/schema/order.md)、[花束表](../../database/schema/bouquet.md)、[状态与流水表](../../database/schema/order-status.md)
-> 图源：`class-model-v0.1.drawio` ｜ 导出：`class-model-v0.1.png`
-> 检查状态：待 D 林伟翔按 [Issue #16](https://github.com/Longqc666/243-25-project/issues/16) 检查；本文不把“待检查”写成“已通过”。
+> 版本：v0.2（2026-12-11）　主责：庞华杰（A，兼组长）　交叉检查：林伟翔（D）
+> 依据：[`design/README.md`](../README.md) v1.0、[需求简表](../../requirements/requirements.md)、[UC-03](../../requirements/uc-03-place-order.md)、[UC-04](../../requirements/uc-04-cancel-order.md)、[订单表](../../database/schema/order.md)、[花束表](../../database/schema/bouquet.md)、[状态与流水表](../../database/schema/order-status.md)
+> 图源：`class-model-v0.1.drawio` ｜ 导出：`class-model-v0.1.png`（本次仅修订文字口径，未改类/关系，图源继续有效）
+> 检查状态：D 林伟翔已于 2026-12-04 在 [Issue #16](https://github.com/Longqc666/243-25-project/issues/16) 完成检查，本文已按其第 2 点修订 A1/A2 与 `reserve` 契约；检查记录见 §7。
 
 ## 1 设计范围与类图
 
@@ -96,9 +96,9 @@ placeOrder(customerId: Long, bouquetId: Long, quantity: int,
 
 1. 接收请求，校验登录状态与角色；不通过走 E1。
 2. 校验数量、送达日期、履约方式等参数；不通过走 E1。
-3. 按 `idempotencyKey` 判重：命中则直接返回首次订单，**不再校验库存、不再扣减**，走 A1。
+3. 按 `idempotencyKey` 查订单：命中后先核验归属（`customerId`）与原请求参数（花束、数量、送达日期、履约方式）；一致则返回首次订单，**不再校验库存、不再扣减**，走 A1；不一致只提示“请求键已被使用/无权”，**不返回首单信息**，走 A1′（对应顺序图 M4′）。未命中继续。
 4. 读取花束，调用 `Bouquet.isAvailable()`；下架或剩余量为 0 走 E2。
-5. 调用 `Bouquet.reserve(quantity)` 条件扣减；扣减未命中走 E2/E5。
+5. 调用 `Bouquet.reserve(quantity, expectedVersion)` 条件扣减（`expectedVersion` 取第 4 步读取的 `bouquet.version`）；扣减未命中走 E2/E5。
 6. 创建 `Order` 与 `OrderItem`，写入单价快照与行金额；订单合计等于本期唯一明细金额。
 7. 调用 `StockChange.record(...)` 写“下单扣减”流水，调用 `OrderStatusLog.record(...)` 写创建/有效日志。
 8. 提交事务，返回订单。
@@ -110,7 +110,8 @@ placeOrder(customerId: Long, bouquetId: Long, quantity: int,
 | E1 | 未登录、角色不符、数量/日期/履约方式非法 | 拒绝并返回可定位提示 | 不生成订单，不改变库存 |
 | E2 | 花束下架、剩余量为 0 或不足 | 拒绝并提示库存不足/不可预订 | 不生成订单，不改变库存 |
 | E5 | 条件扣减未命中（并发争用） | 返回失败或按约定重试；不得写负库存 | 不生成订单，库存保持原值 |
-| A1 | 同一 `idempotencyKey` 重复到达 | 返回首次订单，不再校验库存 | 订单数与库存变化次数均为 1 |
+| A1 | 同一 `idempotencyKey` 重复到达，且归属与原请求参数一致 | 核验后返回首次订单，不再校验库存 | 订单数与库存变化次数均为 1 |
+| A1′ | 键已存在但归属或原请求参数不一致（顺序图 M4′） | 拒绝并提示“请求键已被使用/无权”，不返回首单信息 | 无任何新增或改写；不泄露首单内容 |
 
 **事务边界**：`reserve`、订单与明细写入、`StockChange` 与 `OrderStatusLog` 写入必须在同一事务提交；任一步失败整体回滚。幂等判重必须先于库存校验，否则首单把最后一束订走后，同一请求重试会被误判为“售罄”。
 
@@ -141,7 +142,7 @@ cancelOrder(customerId: Long, orderNo: String,
 **主流程**
 
 1. 接收请求，校验登录状态与角色；不通过走 E3 的未登录/角色分支。
-2. 按 `cancelIdempotencyKey` 判重：命中则直接返回首次取消结果，**不再校验归属与状态**，走 A2。
+2. 按 `cancelIdempotencyKey` 查取消结果：命中后先核验当前顾客、目标订单与取消键的绑定关系；一致则返回首次取消结果，**不再校验状态**，走 A2；不一致按 E3 统一提示，**不返回首次结果**。未命中继续。
 3. 读取订单，调用 `Order.isOwnedBy(customerId)`；订单不存在或非本人走 E3。
 4. 调用 `Order.isCancellable(now)`：状态必须为“有效”，且未超过“送达日期 0:00 前”；不通过走 E4。
 5. 调用 `Order.cancel(customerId, now)`，以“状态 = 有效”为条件置为“已取消”并写 `cancelledAt`；条件更新未命中走 E4/E5。
@@ -153,11 +154,11 @@ cancelOrder(customerId: Long, orderNo: String,
 
 | 编号 | 触发 | 处理 | 数据结果 |
 |---|---|---|---|
-| E3 | 订单不存在、非本人、未登录/角色不符 | 统一提示“订单不存在或无权操作”；越权响应不含原顾客信息 | 订单与库存均不变 |
+| E3 | 订单不存在、非本人、未登录/角色不符、取消键与当前顾客或目标订单不匹配 | 统一提示“订单不存在或无权操作”；越权响应不含原顾客信息 | 订单与库存均不变 |
 | E4 | 已取消、已完成占位、超过可取消时限 | 拒绝并说明当前不可取消；不同键的重复取消提示“订单已取消” | 订单与库存均不变 |
 | E5 | 条件更新未命中（并发取消） | 同键按幂等返回首次结果；不同键提示“订单已取消” | 只回补一次，只写一条状态日志 |
 | E6 | 回补或日志写入失败 | 整体回滚 | 订单仍为有效，库存不增加，不出现“已取消但未回补” |
-| A2 | 同一 `cancelIdempotencyKey` 重复到达 | 返回首次取消结果，不再校验归属/状态 | 库存不重复回补，日志不重复追加 |
+| A2 | 同一 `cancelIdempotencyKey` 重复到达，且当前顾客与目标订单匹配 | 核验后返回首次取消结果，不再校验状态 | 库存不重复回补，日志不重复追加 |
 
 **事务边界**：状态条件更新、库存回补、`StockChange` 与 `OrderStatusLog` 写入在同一事务；回补失败整体回滚。同键重复取消必须先于归属与状态校验判重，避免首次取消成功后重试被改判为“订单已取消”。
 
@@ -168,7 +169,7 @@ cancelOrder(customerId: Long, orderNo: String,
 | 操作 | 输入 → 输出 | 规则与失败 |
 |---|---|---|
 | `Bouquet.isAvailable()` | 无 → boolean | `status = 已上架` 且 `stockQty > 0` 才为真；只读，不改变状态 |
-| `Bouquet.reserve(qty)` | `qty: int` → 扣减后剩余量/成功标志 | 条件扣减，不能把库存减为负；不足走 E2，条件未命中走 E5；必须在订单事务内 |
+| `Bouquet.reserve(qty, expectedVersion)` | `qty: int`、`expectedVersion: long` → 扣减后剩余量/成功标志 | 以“已上架、`stockQty >= qty`、`version = expectedVersion`”为条件扣减，成功后版本 +1；不足走 E2，条件未命中走 E5；必须在订单事务内 |
 | `Bouquet.release(qty)` | `qty: int` → 回补后剩余量 | 按原订单数量回补；同一订单只回补一次；不自动上架；失败走 E6 |
 | `Order.isOwnedBy(userId)` | `userId: Long` → boolean | 只读判断订单归属，不做状态校验 |
 | `Order.isCancellable(now)` | `now: DateTime` → boolean | 状态为“有效”且未超过可取消时限；只读 |
@@ -184,7 +185,7 @@ cancelOrder(customerId: Long, orderNo: String,
 | 重复取消只回补一次 | `OrderService.cancelOrder` + `cancelIdempotencyKey` + 状态条件更新 | `orders.cancel_idempotency_key UNIQUE`；`stock_change UNIQUE(order_id, change_type)` | S4 |
 | 可预订数量不得为负 | `Bouquet.reserve` | `bouquet.stock_qty >= 0`；`stock_change.after_qty >= 0` | S1、S2 |
 | 取消按原数量回补、不要求仍上架 | `Bouquet.release` | `stock_change.quantity_delta` 为正；`bouquet.stock_qty` 增加 | S3、S6 |
-| 仅本人可取消 | `Order.isOwnedBy` / `cancelOrder` | `orders.user_id`；应用层按登录态过滤 | S5 |
+| 仅本人可取消 | `Order.isOwnedBy` / `cancelOrder` | `orders.customerId`；应用层按登录态过滤 | S5 |
 | 状态与时限合法 | `Order.isCancellable` / `Order.cancel` | `orders.status` CHECK；`cancelled_at` | S3、S4 |
 | 历史保留、只追加 | `OrderStatusLog.record`、`StockChange.record` | `order_status_log`、`stock_change` 只插入 | S3、S4 |
 | 成交单价快照 | `OrderItem.unitPrice` | `order_item.unit_price` 写入后不更新 | S1 |
@@ -192,7 +193,7 @@ cancelOrder(customerId: Long, orderNo: String,
 
 ## 6 与其他图的一致性约定
 
-- **顺序图**：所有对象必须是本类图中的类；所有消息名必须是本文件的操作名；参数与返回值按第 4 节。B 何奕佳可以调整消息编号，但不能改操作名；新增对象先与 A 对齐类图。
+- **顺序图**：所有对象必须是本类图中的类；所有消息名必须是本文件的操作名；参数与返回值按第 4 节。B 何奕佳可以调整消息编号，但不能改操作名；新增对象先与 A 对齐类图。`OrderService` 的自身消息（M2 基本校验、M3 查订单并核验重放、M5 业务校验）视为 `placeOrder` 的内部步骤，不新增实体类操作。
 - **协作图**：对象、连接、消息方向与顺序图一致；对象—消息对应表引用本文件的操作名。
 - **状态图**：`Order` 只有 `有效`、`已取消` 两个可流转状态；“已完成”仅占位。守卫对应 `isOwnedBy`、`isCancellable`，动作对应 `Order.cancel`、`Bouquet.release`、`OrderStatusLog.record`。
 - **活动图**：下单主流程的校验、库存判断、扣减、创建订单、写流水分别对应 `placeOrder`、`isAvailable`、`reserve`、`OrderItem`、`StockChange.record`；异常出口对应 E1、E2、E5、A1。
@@ -203,10 +204,10 @@ cancelOrder(customerId: Long, orderNo: String,
 
 | 检查项 | 检查人 | 结论 | 证据 |
 |---|---|---|---|
-| 类职责与操作是否支撑下单、取消及异常路径 | 林伟翔（D） | 待检查 | 待回填 Issue #16 |
-| 顺序图消息是否都能落到本类图操作 | 庞华杰（A） | 待 B 初稿后检查 | 待回填 Issue #17 |
-| 类图与状态图/活动图的接口是否一致 | 林伟翔（D）建模时核对；庞延新（C）在 #19 复核 | 待检查 | 待回填 Issue #16 / #19 |
-| 图源、PNG 与说明是否同版本 | 庞华杰（A） | 已自检 | 本文件、`class-model-v0.1.drawio`、`class-model-v0.1.png` |
+| 类职责与操作是否支撑下单、取消及异常路径 | 林伟翔（D） | 通过；含 A1/A2 重试核验的整改要求，已按顺序图 M3/M4/M4′ 与状态图 R1/R3 修订 §4.1/§4.2 | [D 的检查（#16）](https://github.com/Longqc666/243-25-project/issues/16#issuecomment-7314147610) |
+| 顺序图消息是否都能落到本类图操作 | 庞华杰（A） | 通过；M1–M15 与 `placeOrder`/`reserve`/`record`/`calculateAmount` 一致，M2/M3/M5 为内部步骤，M6 的 `expectedVersion` 已补进 §4.3 | [A 的检查（#17）](https://github.com/Longqc666/243-25-project/issues/17) |
+| 类图与状态图/活动图的接口是否一致 | 林伟翔（D）建模时核对；庞延新（C）在 #19 复核 | 通过；状态图 T1/T2、R1–R6 对应 `isOwnedBy`/`isCancellable`/`cancel`，活动图 v0.2 的 N4/N5/N11 对应 `isAvailable`/`reserve`/返回订单号 | #16、#19 |
+| 图源、PNG 与说明是否同版本 | 庞华杰（A） | 已自检；本次仅改说明文字与契约，未改类/关系，v0.1 图源与 PNG 继续有效 | 本文件、`class-model-v0.1.drawio`、`class-model-v0.1.png` |
 
 > 本类图未运行程序，所有规则均为设计模型；后续走查只写“设计推演”，不写成“测试通过”。
 
@@ -215,6 +216,7 @@ cancelOrder(customerId: Long, orderNo: String,
 | 版本 | 日期 | 变更 | 作者 |
 |---|---|---|---|
 | v0.1 | 2026-11-30 | 初稿：7 个类、7 组关系、`placeOrder`/`cancelOrder` 及实体操作说明；与设计基线 v0.1 对齐 | 庞华杰 |
+| v0.2 | 2026-12-11 | 按 D 的 #16 检查意见修订：A1/A2 重放先核验归属与原请求（对齐 M3/M4/M4′、R1/R3），`Bouquet.reserve` 补 `expectedVersion`，`orders.user_id` 更正为 `customerId`，§7 回填检查记录；设计基线同步到 v1.0 | 庞华杰 |
 
 ## 9 参考
 

@@ -1,8 +1,8 @@
 # 软件设计（实验三）分工与协作约定
 
 > 鲜花预订与交易平台 · 第 25 组 · 组长：庞华杰
-> 版本：v0.1（2026-11-30）　依据：实验三指导书 v1.7（2026-11-23）、实验报告三模板、实验三答辩与提交记录
-> 状态：本版为分工基线，四位成员在对应 Issue 回复认领后视为确认。调整分工、命名或节点时，先在 Issue 说明，再改本文件并留变更记录。
+> 版本：v1.0（2026-12-11）　依据：实验三指导书 v1.7（2026-11-23）、实验报告三模板、实验三答辩与提交记录
+> 状态：v1.0 为合并基线——A 类图 v0.2、B 顺序图 v0.3、C 协作图 v0.3、D 状态图 v0.1 / 活动图 v0.2；各图仍以自身说明头的版本为准，本文件负责统一命名、接口契约与合并记录。
 > 输入基线：[需求简表](../requirements/requirements.md)、[用例对应与个人负责部分](../requirements/use-cases.md)、[数据库设计](../database/README.md)。引用具体图表时写清 main 上的提交 SHA。
 
 ## 一、设计范围与输入
@@ -105,7 +105,7 @@
 | 类 | 职责 | 主要属性 | 关键操作 |
 |---|---|---|---|
 | `User` | 身份、角色与数据归属 | `id`、`role`、`name` | `isCustomer()`、`isMerchant()` |
-| `Bouquet` | 花束资料、上下架与可预订数量 | `id`、`sellerId`、`name`、`price`、`stockQty`、`status` | `isAvailable()`、`reserve(qty)`、`release(qty)` |
+| `Bouquet` | 花束资料、上下架与可预订数量 | `id`、`sellerId`、`name`、`price`、`stockQty`、`status`、`version` | `isAvailable()`、`reserve(qty, expectedVersion)`、`release(qty)` |
 | `Order` | 订单生命周期、归属与金额 | `orderNo`、`customerId`、`status`、`totalAmount`、`deliveryDate`、`fulfillmentType`、`createdAt`、`cancelledAt` | `isOwnedBy(userId)`、`isCancellable()`、`cancel(operatorId)` |
 | `OrderItem` | 订单明细与成交单价快照 | `quantity`、`unitPrice`、`amount` | `calculateAmount()` |
 | `StockChange` | 库存变化留痕 | `changeType`、`quantityDelta`、`beforeQty`、`afterQty`、`createdAt` | `record(...)` |
@@ -123,9 +123,9 @@
 
 | 操作 | 输入 | 输出 | 失败处理 |
 |---|---|---|---|
-| `OrderService.placeOrder` | `customerId`、`bouquetId`、`quantity`、`deliveryDate`、`fulfillmentType`、`idempotencyKey` | 新建的 `Order`（订单号、状态、金额） | E1 参数/数量/日期非法；E2 花束下架或库存不足；E5 并发扣减失败。同一 `idempotencyKey` 重复请求走 A1，返回首次订单，不算失败 |
+| `OrderService.placeOrder` | `customerId`、`bouquetId`、`quantity`、`deliveryDate`、`fulfillmentType`、`idempotencyKey` | 新建的 `Order`（订单号、状态、金额）；接口向顾客返回订单号，A1 重放返回首单的订单号、状态与金额 | E1 参数/数量/日期非法；E2 花束下架或库存不足；E5 并发扣减失败。同一 `idempotencyKey` 重复请求走 A1：先核验归属与原请求，一致才返回首次订单；不一致走 A1′（顺序图 M4′）拒绝，不返回首单信息 |
 | `OrderService.cancelOrder` | `customerId`、`orderNo`、`cancelIdempotencyKey` | 取消结果（订单号、取消时间、状态） | E3 订单不存在或越权；E4 状态不可取消或超过时限；E6 回补/日志写入失败整体回滚。同一取消键重复请求走 A2，返回首次结果，不再回补 |
-| `Bouquet.reserve` | `qty` | 扣减后的剩余量或成功标志 | E2 库存不足；E5 条件更新未命中；在订单事务内执行 |
+| `Bouquet.reserve` | `qty`、`expectedVersion`（读取时的 `bouquet.version`） | 扣减后的剩余量；成功后版本 +1 | E2 库存不足；E5 条件更新未命中；在订单事务内执行 |
 | `Bouquet.release` | `qty` | 回补后的剩余量 | E6 回补失败；同一订单只允许回补一次 |
 | `Order.cancel` | `operatorId` | 无（状态变更） | E3 非本人；E4 当前状态不可取消；守卫通过才允许迁移 |
 | `Order.isOwnedBy` / `Order.isCancellable` | `userId` / 当前时间 | 布尔值 | 只做判断，不修改状态 |
@@ -137,12 +137,13 @@
 |---|---|---|
 | E1 | 参数、数量或送达日期非法 | 顺序图异常返回、活动图校验分支；不单列走查场景，避免挤占 6 个必选场景 |
 | E2 | 花束不可预订或库存不足 | 顺序图异常分支、活动图库存判断、走查 S2 |
-| E3 | 订单不存在或越权 | 状态图拒绝路径、走查 S5 |
+| E3 | 订单不存在、越权或取消键与顾客/目标订单不匹配 | 状态图拒绝路径、走查 S5 |
 | E4 | 订单状态不可取消或超过可取消时限 | 状态图守卫、走查 S4 |
 | E5 | 并发扣减/更新冲突 | 顺序图/活动图并发出口、走查 S2 |
 | E6 | 回补或日志写入失败，整体回滚 | 状态图动作说明、走查 S4 |
-| A1 | 重复下单命中幂等键，返回首次订单 | 顺序图 `alt` 分支、走查 S2 |
-| A2 | 重复取消命中幂等键，返回首次结果 | 状态图说明、走查 S4 |
+| A1 | 重复下单命中幂等键，且归属与原请求参数一致，返回首次订单 | 顺序图 `alt` 分支、走查 S2 |
+| A1′ | 键已存在但归属或原请求参数不一致，拒绝且不返回首单信息 | 顺序图 M4′、类图 §4.1、走查 S2d |
+| A2 | 重复取消命中幂等键，且顾客与目标订单匹配，返回首次结果 | 状态图说明、走查 S4 |
 
 ### 4.3 状态与业务规则
 
@@ -236,14 +237,30 @@ S1、S3、S6 为正常场景，S2、S4、S5 为异常或边界场景；不得用
 
 ## 五、Issue 入口与认领
 
-| Issue | 角色 | 负责人 | 主责 | 分工时状态 |
+| Issue | 角色 | 负责人 | 主责 | 当前状态（2026-12-11） |
 |---|---|---|---|---|
-| [#16](https://github.com/Longqc666/243-25-project/issues/16) | A（兼组长） | 庞华杰 | 类图、关键操作说明、合并 | 待认领 |
-| [#17](https://github.com/Longqc666/243-25-project/issues/17) | B | 何奕佳 | 顺序图、异常/备选交互 | 待认领 |
-| [#18](https://github.com/Longqc666/243-25-project/issues/18) | C | 庞延新 | 协作图、消息对应、6 场景汇总 | 待认领 |
-| [#19](https://github.com/Longqc666/243-25-project/issues/19) | D | 林伟翔 | 状态图、活动图、状态规则 | 待认领 |
+| [#16](https://github.com/Longqc666/243-25-project/issues/16) | A（兼组长） | 庞华杰 | 类图、关键操作说明、合并 | 类图 v0.2 已按 D 的检查修订，合并 v1.0 完成 |
+| [#17](https://github.com/Longqc666/243-25-project/issues/17) | B | 何奕佳 | 顺序图、异常/备选交互 | 顺序图 v0.3 已提交，A 已完成消息核对 |
+| [#18](https://github.com/Longqc666/243-25-project/issues/18) | C | 庞延新 | 协作图、消息对应、6 场景汇总 | 协作图/走查 v0.3 已提交，A 已核对 S5 并给出终审意见 |
+| [#19](https://github.com/Longqc666/243-25-project/issues/19) | D | 林伟翔 | 状态图、活动图、状态规则 | 状态图 v0.1、活动图 v0.2 已提交，C 已复核 |
 
-> 进度（2026-11-30）：A 的类图与关键操作说明 v0.1 已完成，见 [`design/class/class-model.md`](class/class-model.md)（提交 `d18eb11`）；其余进度以各 Issue 和 Projects 为准。
+> 进度（2026-12-11）：设计合并基线 **v1.0** 形成。A 类图 v0.2（按 D 的 #16 意见修订 A1/A2 重放核验与 `reserve` 契约）、
+> B 顺序图 v0.3、C 协作图 v0.3 / 六场景走查 v0.3、D 状态图 v0.1 / 活动图 v0.2。各图检查记录见对应 Issue；
+> 本文件只统一命名与接口契约，不替代各图说明。
+
+### 合并基线（v1.0）与检查状态
+
+| 产物 | 内容版本 | 文件 | 检查状态 |
+|---|---|---|---|
+| 类图与关键操作说明（A） | v0.2 | `class/class-model.md`、`class/class-model-v0.1.drawio/.png` | D 检查通过，A 已按意见修订（#16） |
+| 顺序图（B） | v0.3 | `sequence/place-order.md`、`sequence/place-order-v0.1.drawio/.png` | A 已核对 M1–M15 与类操作（#17） |
+| 协作图（C） | v0.3 | `collaboration/place-order-collaboration.md`、`...-v0.3.drawio/.png` | B 已复核对象与消息编号（#18） |
+| 状态图（D） | v0.1 | `state/order-state.md`、`state/order-state-v0.1.drawio/.png` | C 已复核（#19） |
+| 活动图（D） | v0.2 | `activity/place-order-activity.md`、`activity/place-order-activity-v0.1.drawio/.png` | C 已复核，消息号已对齐顺序图 v0.3（#19） |
+| 六场景走查（C 汇总） | v0.3 | `walkthrough.md` | A 已核对 S5 并给出终审意见；S1/S2 待 B 最终确认（#18） |
+
+> 说明：文件名沿用各图初版编号（`-v0.1`），内容版本以各说明头部与上表为准；这样既保留历史链接，也避免重命名导致
+> Issue、提交记录和报告里的引用失效。合并只统一命名与契约，不改各图的设计结论。
 
 认领方式：本人账号在对应 Issue 回复“认领”并给出计划完成时间；完成后勾选完成条件，留下提交 SHA 与文件路径，@ 检查人；检查人按 4.6 留记录后再关闭。进度状态在 [Projects #7](https://github.com/users/Longqc666/projects/7) 更新。
 
@@ -252,3 +269,4 @@ S1、S3、S6 为正常场景，S2、S4、S5 为异常或边界场景；不得用
 | 版本 | 日期 | 变更 | 作者 |
 |---|---|---|---|
 | v0.1 | 2026-11-30 | 建立实验三分工、命名初稿、检查闭环与节点；创建 A/B/C/D 四个 Issue | 庞华杰 |
+| v1.0 | 2026-12-11 | 合并设计基线：A 类图 v0.2（A1/A2 重放核验、`reserve(qty, expectedVersion)`、`orders.customerId`）、B 顺序图 v0.3、C 协作图 v0.3/走查 v0.3、D 状态图 v0.1/活动图 v0.2；新增合并基线与检查状态表 | 庞华杰 |
