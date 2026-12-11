@@ -11,6 +11,17 @@ const request = axios.create({
 // 可以自请求发送前对请求做一些处理
 request.interceptors.request.use(config => {
     config.headers['Content-Type'] = 'application/json;charset=utf-8';
+    // 临时身份头：登录鉴权（分工表 C6）合入前，后端用它识别当前商家；
+    // C6 换成 Authorization: Bearer <token> 后，删掉这两行即可。
+    try {
+        const user = JSON.parse(localStorage.getItem('system-user') || 'null')
+        if (user && user.id) {
+            config.headers['X-User-Id'] = user.id
+            config.headers['X-User-Role'] = user.role
+        }
+    } catch (e) {
+        // 本地缓存损坏时按未登录处理，由后端返回 401
+    }
     return config
 }, error => {
     return Promise.reject(error)

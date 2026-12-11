@@ -1,238 +1,339 @@
 <template>
   <div>
-
     <div class="card" style="margin-bottom: 5px;">
-      <el-input v-model="data.name" style="width: 300px; margin-right: 10px" placeholder="请输入名称查询"></el-input>
-      <el-button type="primary" @click="load">查询</el-button>
-      <el-button type="info" style="margin: 0 10px" @click="reset">重置</el-button>
+      <el-input v-model="data.keyword" style="width: 240px; margin-right: 10px" placeholder="按花名搜索"
+                clearable @keyup.enter="search"/>
+      <el-select v-model="data.status" style="width: 170px; margin-right: 10px" placeholder="全部状态" clearable>
+        <el-option label="已上架" value="ON_SHELF"/>
+        <el-option label="待上架 / 已下架" value="OFF_SHELF"/>
+      </el-select>
+      <el-button type="primary" @click="search">查询</el-button>
+      <el-button type="info" @click="reset">重置</el-button>
     </div>
 
-    <div class="card" style="margin-bottom: 5px">
-      <div v-if="data.user.role === 'ADMIN'" style="margin-bottom: 10px">
-        <el-button type="primary" @click="handleAdd">新增</el-button>
+    <div v-if="data.user.role === 'CUSTOMER'" class="card">
+      <el-empty description="顾客请在「选购花束」页面浏览已上架的花束">
+        <el-button type="primary" @click="$router.push('/flowers')">去选购花束</el-button>
+      </el-empty>
+    </div>
+
+    <div v-else class="card" style="margin-bottom: 5px">
+      <div v-if="isEmployee" style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px">
+        <el-button type="primary" @click="openCreate">发布花束</el-button>
+        <span class="hint">新发布的花束默认“待上架”，点“上架”后顾客才能检索和预订。</span>
       </div>
-      <el-table :data="data.tableData" stripe>
-        <el-table-column label="图片">
+      <el-table :data="data.tableData" stripe v-loading="data.loading">
+        <el-table-column label="图片" width="80">
           <template #default="scope">
-            <el-image :src="scope.row.image" style="width: 40px; height: 40px; border-radius: 50%"></el-image>
+            <el-image v-if="scope.row.image" :src="scope.row.image" :preview-src-list="[scope.row.image]"
+                      preview-teleported fit="cover" class="thumb"/>
+            <span v-else class="no-image">无图</span>
           </template>
         </el-table-column>
-        <el-table-column label="花名" prop="name"></el-table-column>
-        <el-table-column label="花语" prop="meaning"></el-table-column>
-        <el-table-column label="单价(￥/支)" prop="price"></el-table-column>
-        <el-table-column label="库存" prop="stock"></el-table-column>
-        <el-table-column label="操作" align="center" width="240">
+        <el-table-column label="花名" prop="name" min-width="130"/>
+        <el-table-column label="花语" prop="meaning" min-width="120" show-overflow-tooltip/>
+        <el-table-column label="分类" prop="category" width="90"/>
+        <el-table-column label="颜色" prop="color" width="80"/>
+        <el-table-column label="场景" prop="occasion" width="90"/>
+        <el-table-column label="单价(￥)" prop="price" width="100"/>
+        <el-table-column label="可预订" prop="stock" width="90"/>
+        <el-table-column label="状态" width="120">
           <template #default="scope">
-            <el-button v-if="data.user.role === 'ADMIN'" type="primary" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button v-if="data.user.role === 'ADMIN'" type="danger" @click="handleDelete(scope.row.id)">删除</el-button>
-            <el-button v-if="data.user.role === 'ADMIN'|| data.user.role === 'EMPLOYEE'" type="danger" @click="updateStock(scope.row)">进货</el-button>
-            <el-button v-if="data.user.role === 'CUSTOMER'" type="danger" @click="updateStock(scope.row)">购买</el-button>
+            <el-tag :type="scope.row.status === 'ON_SHELF' ? 'success' : 'info'" disable-transitions>
+              {{ scope.row.status === 'ON_SHELF' ? '已上架' : '待上架 / 已下架' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="260" align="center">
+          <template #default="scope">
+            <template v-if="isEmployee">
+              <el-button type="primary" link @click="openEdit(scope.row)">编辑</el-button>
+              <el-button v-if="scope.row.status === 'ON_SHELF'" type="warning" link
+                         @click="changeShelf(scope.row, false)">下架</el-button>
+              <el-button v-else type="success" link @click="changeShelf(scope.row, true)">上架</el-button>
+            </template>
+            <el-button type="danger" link @click="remove(scope.row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
     </div>
 
-    <div class="card">
-      <el-pagination background layout="prev, pager, next" v-model:page-size="data.pageSize" v-model:current-page="data.pageNum" :total="data.total"/>
+    <div v-if="data.user.role !== 'CUSTOMER'" class="card">
+      <el-pagination background layout="prev, pager, next" v-model:page-size="data.pageSize"
+                     v-model:current-page="data.pageNum" :total="data.total" @current-change="load"/>
     </div>
 
-    <el-dialog title="花朵信息" width="40%" v-model="data.formVisible" :close-on-click-modal="false" destroy-on-close>
-      <el-form :model="data.form" label-width="100px" style="padding-right: 50px">
-        <el-form-item label="图片" prop="image">
-          <el-upload :action="uploadUrl" list-type="picture" :on-success="handleImgSuccess">
-            <el-button type="primary">上传图片</el-button>
-          </el-upload>
+    <el-dialog :title="data.form.id ? '编辑花束' : '发布花束'" width="620px" v-model="data.formVisible"
+               :close-on-click-modal="false" destroy-on-close>
+      <el-form ref="formRef" :model="data.form" :rules="data.rules" label-width="110px" style="padding-right: 20px">
+        <el-form-item label="花束图片" prop="image">
+          <div style="display: flex; align-items: flex-end; gap: 12px">
+            <el-image v-if="data.form.image" :src="data.form.image" fit="cover" class="cover"/>
+            <el-upload :action="uploadUrl" :show-file-list="false" accept="image/jpeg,image/png"
+                       :before-upload="beforeUpload" :on-success="handleImgSuccess" :on-error="handleImgError">
+              <el-button type="primary">{{ data.form.image ? '重新上传' : '上传图片' }}</el-button>
+            </el-upload>
+            <span class="hint">jpg / png，不超过 2MB</span>
+          </div>
         </el-form-item>
         <el-form-item label="花名" prop="name">
-          <el-input v-model="data.form.name" autocomplete="off" />
+          <el-input v-model="data.form.name" maxlength="100" show-word-limit placeholder="例如：红玫瑰·初见"/>
         </el-form-item>
         <el-form-item label="花语" prop="meaning">
-          <el-input v-model="data.form.meaning" autocomplete="off" />
+          <el-input v-model="data.form.meaning" maxlength="255" placeholder="例如：热烈的爱"/>
         </el-form-item>
-        <el-form-item label="单价" prop="price">
-          <el-input v-model="data.form.price" autocomplete="off" />
+        <el-form-item label="分类" prop="category">
+          <el-select v-model="data.form.category" placeholder="请选择花材分类" style="width: 100%">
+            <el-option v-for="item in data.categoryOptions" :key="item" :label="item" :value="item"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="颜色" prop="color">
+          <el-select v-model="data.form.color" placeholder="请选择颜色（可不选）" clearable style="width: 100%">
+            <el-option v-for="item in data.colorOptions" :key="item" :label="item" :value="item"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="适用场景" prop="occasion">
+          <el-select v-model="data.form.occasion" placeholder="请选择场景（可不选）" clearable style="width: 100%">
+            <el-option v-for="item in data.occasionOptions" :key="item" :label="item" :value="item"/>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="节日档期" prop="festival">
+          <el-input v-model="data.form.festival" maxlength="128" placeholder="例如：情人节、母亲节（可不填）"/>
+        </el-form-item>
+        <el-form-item label="单价(￥)" prop="price">
+          <el-input-number v-model="data.form.price" :min="0.01" :max="999999.99" :precision="2"
+                           :step="10" style="width: 220px"/>
+        </el-form-item>
+        <el-form-item label="可预订数量" prop="stock">
+          <el-input-number v-model="data.form.stock" :min="0" :max="99999" :precision="0"
+                           :step="1" style="width: 220px"/>
+        </el-form-item>
+        <el-form-item label="最早送达" prop="earliestDeliveryDate">
+          <el-date-picker v-model="data.form.earliestDeliveryDate" type="date" value-format="YYYY-MM-DD"
+                          :disabled-date="disabledDate" placeholder="可不填" style="width: 220px"/>
         </el-form-item>
       </el-form>
       <template #footer>
-      <span class="dialog-footer">
-        <el-button @click="data.formVisible = false">取 消</el-button>
-        <el-button type="primary" @click="save">保 存</el-button>
-      </span>
+        <span class="dialog-footer">
+          <el-button @click="data.formVisible = false">取 消</el-button>
+          <el-button type="primary" :loading="data.saving" @click="save">保 存</el-button>
+        </span>
       </template>
     </el-dialog>
-
-    <el-dialog title="数量" width="40%" v-model="data.buyVisible" :close-on-click-modal="false" destroy-on-close>
-      <el-form :model="data.buyForm" label-width="100px" style="padding-right: 50px">
-        <el-form-item label="购买数量" prop="stock">
-          <el-input v-model.number="data.buyForm.stock" autocomplete="off" placeholder="请输入数量"/>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-      <span class="dialog-footer">
-        <el-button @click="data.buyVisible = false">取 消</el-button>
-        <el-button type="primary" @click="confirmPurchase">确 认</el-button>
-      </span>
-      </template>
-    </el-dialog>
-
   </div>
 </template>
 
 <script setup>
 import request from "@/utils/request";
-import {reactive} from "vue";
-import {ElMessageBox, ElMessage} from "element-plus";
+import {computed, reactive, ref} from "vue";
+import {ElMessage, ElMessageBox} from "element-plus";
 
-// 文件上传的接口地址
 const uploadUrl = import.meta.env.VITE_BASE_URL + '/files/upload'
+const formRef = ref()
 
 const data = reactive({
+  user: readUser(),
+  keyword: '',
+  status: '',
   pageNum: 1,
   pageSize: 5,
   total: 0,
-  formVisible: false,
-  buyVisible: false,
-  form: {},
-  buyForm: {},
   tableData: [],
-  name: null,
-  user: JSON.parse(localStorage.getItem('system-user') || '{}')
+  loading: false,
+  formVisible: false,
+  saving: false,
+  form: {},
+  categoryOptions: ['玫瑰', '百合', '向日葵', '郁金香', '康乃馨', '满天星', '绣球', '洋桔梗', '紫罗兰', '其他'],
+  colorOptions: ['红色', '白色', '黄色', '粉色', '紫色', '蓝色', '橙色'],
+  occasionOptions: ['表白', '道歉', '祝福', '生日', '纪念日', '探望', '商务', '其他'],
+  rules: {
+    name: [{required: true, message: '请输入花名', trigger: 'blur'}],
+    image: [{required: true, message: '请上传花束图片', trigger: 'change'}],
+    category: [{required: true, message: '请选择分类', trigger: 'change'}],
+    price: [{required: true, message: '请输入单价', trigger: 'blur'}],
+    stock: [{required: true, message: '请输入可预订数量', trigger: 'blur'}],
+  }
 })
 
-// 分页查询
+const isEmployee = computed(() => data.user.role === 'EMPLOYEE')
+
+function readUser() {
+  try {
+    return JSON.parse(localStorage.getItem('system-user') || '{}')
+  } catch (e) {
+    return {}
+  }
+}
+
+// 分页查询：管理员看全部，商家只看自己的
 const load = () => {
-  request.get('/flower/selectPage', {
+  const url = data.user.role === 'ADMIN' ? '/flower/selectPage' : '/flower/my'
+  data.loading = true
+  request.get(url, {
     params: {
+      keyword: data.keyword || undefined,
+      status: data.status || undefined,
       pageNum: data.pageNum,
-      pageSize: data.pageSize,
-      name: data.name
+      pageSize: data.pageSize
     }
   }).then(res => {
-    data.tableData = res.data?.list
-    data.total = res.data?.total
-  })
-}
-
-// 新增
-const handleAdd = () => {
-  data.form = {}
-  data.formVisible = true
-}
-
-// 编辑
-const handleEdit = (row) => {
-  data.form = JSON.parse(JSON.stringify(row))
-  data.formVisible = true
-}
-
-// 改变库存
-const updateStock = (row) => {
-  data.form = JSON.parse(JSON.stringify(row))
-  data.buyVisible = true
-}
-
-// 新增保存
-const add = () => {
-  request.post('/flower/add', data.form).then(res => {
     if (res.code === '200') {
-      load()
-      ElMessage.success('操作成功')
-      data.formVisible = false
+      data.tableData = res.data?.list || []
+      data.total = res.data?.total || 0
     } else {
       ElMessage.error(res.msg)
     }
+  }).finally(() => {
+    data.loading = false
   })
 }
 
-// 编辑保存
-const update = () => {
-  request.put('/flower/update', data.form).then(res => {
-    if (res.code === '200') {
-      load()
-      ElMessage.success('操作成功')
-      data.formVisible = false
-    } else {
-      ElMessage.error(res.msg)
-    }
-  })
+const search = () => {
+  data.pageNum = 1
+  load()
 }
 
-//确认
-const confirmPurchase = () => {
-  //更新商品信息
-  if(data.user.role === 'CUSTOMER' && data.form.stock < data.buyForm.stock){
-    ElMessage.error('库存不够')
+const reset = () => {
+  data.keyword = ''
+  data.status = ''
+  data.pageNum = 1
+  load()
+}
+
+const openCreate = () => {
+  data.form = {price: 99, stock: 10}
+  data.formVisible = true
+}
+
+const openEdit = (row) => {
+  data.form = JSON.parse(JSON.stringify(row))
+  if (data.form.earliestDeliveryDate) {
+    data.form.earliestDeliveryDate = String(data.form.earliestDeliveryDate).slice(0, 10)
+  }
+  data.formVisible = true
+}
+
+const disabledDate = (date) => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return date.getTime() < today.getTime()
+}
+
+const beforeUpload = (file) => {
+  const allowed = ['image/jpeg', 'image/png']
+  if (!allowed.includes(file.type)) {
+    ElMessage.error('图片只支持 jpg / png 格式')
+    return false
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.error('图片不能超过 2MB')
+    return false
+  }
+  return true
+}
+
+const handleImgSuccess = (res) => {
+  if (res && res.code === '200') {
+    data.form.image = res.data
+    ElMessage.success('图片上传成功')
+  } else {
+    ElMessage.error(res?.msg || '图片上传失败')
+  }
+}
+
+const handleImgError = () => {
+  ElMessage.error('图片上传失败，请检查后端服务')
+}
+
+const save = async () => {
+  if (!data.form.image) {
+    ElMessage.error('请先上传花束图片')
     return
   }
-  if(data.user.role === 'CUSTOMER') {
-    data.form.stock -= data.buyForm.stock
+  try {
+    await formRef.value.validate()
+  } catch (e) {
+    return
   }
-  else if(data.user.role === 'ADMIN' || data.user.role === 'EMPLOYEE'){
-    data.form.stock += data.buyForm.stock
-  }
-
-
-  request.put('/flower/update', data.form).then(res => {
+  const payload = {...data.form, earliestDeliveryDate: data.form.earliestDeliveryDate || null}
+  const isUpdate = !!payload.id
+  data.saving = true
+  const call = isUpdate
+      ? request.put('/flower/update', payload)
+      : request.post('/flower/add', payload)
+  call.then(res => {
     if (res.code === '200') {
+      ElMessage.success(isUpdate ? '保存成功' : '发布成功，花束当前为“待上架”')
+      data.formVisible = false
       load()
-      ElMessage.success('购买成功')
-      data.buyVisible = false
     } else {
       ElMessage.error(res.msg)
     }
-  })
-  if(data.user.role === 'CUSTOMER') {
-    updateOrders()
-  }
-}
-
-//更新订单信息
-const updateOrders = () => {
-  request.post('/orders/add', {
-    customerId: data.user.id,
-    flowerName: data.form.name,
-    quantity: data.buyForm.stock,
-    amount: data.buyForm.stock * data.form.price,
-  }).then(res => {
-    if (res.code === '200') {
-      load()
-      ElMessage.success('订单更新成功')
-    } else {
-      ElMessage.error(res.msg)
-    }
+  }).finally(() => {
+    data.saving = false
   })
 }
 
-// 弹窗保存
-const save = () => {
-  // data.form有id就是更新，没有就是新增
-  data.form.id ? update() : add()
-}
-
-// 删除
-const handleDelete = (id) => {
-  ElMessageBox.confirm('删除后数据无法恢复，您确定删除吗?', '删除确认', { type: 'warning' }).then(res => {
-    request.delete('/flower/deleteById/' + id).then(res => {
+const changeShelf = (row, publish) => {
+  const action = publish ? '上架' : '下架'
+  const tip = publish
+      ? `上架「${row.name}」后，顾客即可检索并预订。`
+      : `下架「${row.name}」后顾客将看不到它，已有订单不受影响。`
+  ElMessageBox.confirm(tip, action + '确认', {type: 'warning'}).then(() => {
+    request.put(`/flower/${publish ? 'publish' : 'unpublish'}/${row.id}`).then(res => {
       if (res.code === '200') {
+        ElMessage.success(action + '成功')
         load()
-        ElMessage.success('操作成功')
       } else {
         ElMessage.error(res.msg)
       }
     })
-  }).catch(err => {})
+  }).catch(() => {
+  })
 }
 
-// 重置
-const reset = () => {
-  data.name = null
+const remove = (row) => {
+  ElMessageBox.confirm('删除后无法恢复；已有订单记录的花束不能删除，请改为下架。', '删除确认', {type: 'warning'})
+      .then(() => {
+        request.delete('/flower/deleteById/' + row.id).then(res => {
+          if (res.code === '200') {
+            ElMessage.success('删除成功')
+            load()
+          } else {
+            ElMessage.error(res.msg)
+          }
+        })
+      }).catch(() => {
+      })
+}
+
+if (data.user.role !== 'CUSTOMER') {
   load()
 }
+</script>
 
-// 处理文件上传的钩子
-const handleImgSuccess = (res) => {
-  data.form.image = res.data  // res.data就是文件上传返回的文件路径，获取到路径后赋值表单的属性
+<style scoped>
+.hint {
+  color: #909399;
+  font-size: 13px;
 }
 
-load()
-</script>
+.thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+
+.no-image {
+  color: #c0c4cc;
+  font-size: 12px;
+}
+
+.cover {
+  width: 96px;
+  height: 96px;
+  border-radius: 6px;
+  border: 1px solid #dcdfe6;
+  object-fit: cover;
+}
+</style>
