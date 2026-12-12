@@ -29,8 +29,9 @@
         <choose>
             <when test="criteria.sort == 'price_asc'">f.price ASC,</when>
             <when test="criteria.sort == 'price_desc'">f.price DESC,</when>
+            <otherwise>f.listed_at DESC,</otherwise>
         </choose>
-        f.listed_at DESC, f.id DESC
+        f.id ASC
     </select>
 
     <select id="find" resultType="com.example.entity.FlowerCatalogEntry">
