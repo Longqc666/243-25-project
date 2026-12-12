@@ -10,5 +10,9 @@ import java.util.List;
 public interface FlowerQueryMapper {
     List<Flower> search(@Param("criteria") FlowerSearchCriteria criteria);
 
+    List<String> findVisibleColors();
+
+    List<String> findVisibleFestivals();
+
     FlowerCatalogEntry find(@Param("id") int id);
 }

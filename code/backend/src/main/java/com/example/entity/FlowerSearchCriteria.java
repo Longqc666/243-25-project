@@ -10,8 +10,8 @@ public record FlowerSearchCriteria(String keyword, String theme, String color, S
     public FlowerSearchCriteria {
         keyword = literalContains(keyword);
         theme = literalContains(theme);
-        color = literalContains(color);
-        festival = literalContains(festival);
+        color = filterTerm(color);
+        festival = filterTerm(festival);
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new IllegalArgumentException("最低价格不能大于最高价格");
         }
@@ -32,6 +32,14 @@ public record FlowerSearchCriteria(String keyword, String theme, String color, S
     }
 
     private static String literalContains(String value) {
+        String term = filterTerm(value);
+        if (term == null) {
+            return null;
+        }
+        return "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+    }
+
+    private static String filterTerm(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
@@ -39,6 +47,6 @@ public record FlowerSearchCriteria(String keyword, String theme, String color, S
         if (term.length() > 100) {
             throw new IllegalArgumentException("筛选文字最多输入 100 个字符");
         }
-        return "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return term;
     }
 }
