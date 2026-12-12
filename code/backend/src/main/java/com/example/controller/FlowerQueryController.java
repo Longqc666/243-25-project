@@ -36,6 +36,11 @@ public class FlowerQueryController {
         return Result.success(service.search(criteria, page));
     }
 
+    @GetMapping("/filter-options")
+    public Result filterOptions() {
+        return Result.success(service.filterOptions());
+    }
+
     @GetMapping("/detail/{id}")
     public ResponseEntity<Result> detail(@PathVariable("id") int id) {
         if (id < 1) {
