@@ -30,9 +30,10 @@
               <el-icon><Shop /></el-icon>
               <span>商  店</span>
             </template>
-            <el-menu-item index="/flower"><el-icon><ShoppingCart /></el-icon><span>商  品</span></el-menu-item>
-            <el-menu-item index="/flowers"><el-icon><ShoppingCart /></el-icon><span>选购花束</span></el-menu-item>
-            <el-menu-item index="/orders"><el-icon><Tickets /></el-icon><span>订  单</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'ADMIN'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束列表</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/flowers"><el-icon><ShoppingCart /></el-icon><span>选购花束</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/my-orders"><el-icon><Tickets /></el-icon><span>我的订单</span></el-menu-item>
+            <el-menu-item v-else index="/orders"><el-icon><Tickets /></el-icon><span>{{ data.user.role === 'EMPLOYEE' ? '本店订单' : '全部订单' }}</span></el-menu-item>
           </el-sub-menu>
           <el-sub-menu v-if="data.user.role === 'ADMIN'" index="3">
             <template #title>
@@ -50,7 +51,7 @@
             <el-icon><Lock /></el-icon>
             <span>修改密码</span>
           </el-menu-item>
-          <el-menu-item index="login" @click="logout">
+          <el-menu-item index="/login" :route="router.currentRoute.value.path" @click="logout">
             <el-icon><SwitchButton /></el-icon>
             <span>退出系统</span>
           </el-menu-item>
@@ -67,26 +68,29 @@
 
 <script setup>
 import { reactive } from "vue";
+import request from "@/utils/request";
+import { clearSession, getSession } from "@/utils/session";
 import router from "@/router";
 import {ElMessage} from "element-plus";
 
 const data = reactive({
-  user: JSON.parse(localStorage.getItem('system-user') || '{}')
+  user: getSession()?.user ?? {}
 })
 
-if (!data.user?.id) {
-  ElMessage.error('请登录！')
-  router.push('/login')
-}
-
 const updateUser = () => {
-  data.user = JSON.parse(localStorage.getItem('system-user') || '{}')
+  data.user = getSession()?.user ?? {}
 }
 
-const logout = () => {
-  ElMessage.success('退出成功')
-  localStorage.removeItem('system-user')
-  router.push('/login')
+const logout = async () => {
+  try {
+    const response = await request.post('/logout')
+    if (response.code === '200') ElMessage.success('退出成功')
+  } catch {
+    ElMessage.warning('本地会话已清除，服务器退出未确认')
+  } finally {
+    clearSession()
+    await router.replace('/login')
+  }
 }
 </script>
 

@@ -21,7 +21,7 @@ code/
 
 ### 1. 初始化数据库
 
-按 [database/README.md](../database/README.md) 执行 `database/schema.sql`，可选执行 `database/seed_dev.sql`。
+按 [database/README.md](../database/README.md) 依次执行 `database/schema.sql`、`database/migration_v2.sql`。本地演示再执行 `database/seed_dev.sql` 和 `database/seed_demo_v2.sql`。
 
 ### 2. 后端
 
@@ -44,24 +44,14 @@ npm install
 npm run dev
 ```
 
-开发地址以 Vite 输出为准；`vue/.env.development` 默认把接口指向 `http://localhost:9091`。
+开发地址以 Vite 输出为准，`frontend/.env.development` 默认把接口指向 `http://localhost:9091`。
 
-## 当前基线能做什么
+## 登录与角色接口
 
-- 管理员/员工/顾客登录、注册、修改密码；
-- 花束 CRUD、图片上传、分页；
-- 订单简单 CRUD；
-- 管理员/员工/顾客三种前端菜单。
-
-## 已知缺口（改造时不要当成已完成）
-
-- 后端没有 token/session 校验，角色与归属只在本地存储和前端菜单层；
-- 密码明文比较，未使用 BCrypt；
-- `flower` 没有商家归属、分类、场景、上下架状态；
-- `orders` 只有 `flowerName`，没有订单明细、库存流水、状态流水；
-- 顾客“购买”在前端直接改库存，再单独下单，无事务、无并发保护；
-- 没有后端测试、前端测试和 CI；
-- 上传接口没有类型/大小白名单（`application.yml` 已先把上限收到 2MB，仍需代码校验）。
+- `POST /login` 接收 `username`、`password` 和 `role`，响应的 `data` 包含 `token` 与 `user`。角色沿用 `ADMIN`、`EMPLOYEE`（商家）和 `CUSTOMER`。
+- 受保护接口使用 `Authorization: Bearer <token>`。后端从会话读取身份和角色，未登录或会话失效返回 HTTP 401，越权返回 HTTP 403。会话在服务端内存保存，有效期为 8 小时，重启后需重新登录。
+- `POST /logout` 撤销当前会话。`PUT /updatePassword` 只读请求中的 `password` 与 `newPassword`，按登录身份修改密码，修改后原有会话失效。新建账号保存 BCrypt 哈希，旧账号首次正确登录时迁移。
+- 本期使用预置账号。顾客可以检索花束、查看本人订单，商家通过订单明细关联的 `flower.merchant_id` 查看本店订单，管理员可查全部订单。旧订单缺少商家归属时，仅管理员和原顾客可查。新接口通过 `@RequestAttribute(CurrentUser.ATTRIBUTE)` 取登录身份，通过 `@AllowedRoles` 声明角色。
 
 ## 改造入口
 

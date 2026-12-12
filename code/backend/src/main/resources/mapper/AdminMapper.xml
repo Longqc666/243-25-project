@@ -18,7 +18,7 @@
     </insert>
 
     <update id="updateById" parameterType="com.example.entity.Admin">
-        update admin set username = #{username}, password = #{password}, name = #{name}, avatar = #{avatar}, role = #{role}
+        update admin set username = #{username}, name = #{name}, avatar = #{avatar}
         where id = #{id} 
     </update>
 

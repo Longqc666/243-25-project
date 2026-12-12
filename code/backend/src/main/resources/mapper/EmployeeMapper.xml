@@ -10,7 +10,7 @@
     </insert>
 
     <update id="updateById" parameterType="com.example.entity.Employee">
-        update employee set username = #{username}, password = #{password}, name = #{name}, avatar = #{avatar}, roly = #{roly}, salary = #{salary}, sex = #{sex}, role = #{role}
+        update employee set username = #{username}, name = #{name}, avatar = #{avatar}, roly = #{roly}, salary = #{salary}, sex = #{sex}
         where id = #{id}
     </update>
 

@@ -1,5 +1,9 @@
 package com.example.controller;
 
+import com.example.auth.AllowedRoles;
+import com.example.auth.CurrentUser;
+import com.example.auth.Role;
+
 import com.example.common.Result;
 import com.example.entity.Customer;
 import com.example.service.CustomerService;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/customer")
+@AllowedRoles(Role.ADMIN)
 public class CustomerController {
 
     @Resource
@@ -31,8 +36,15 @@ public class CustomerController {
      * 更新
      */
     @PutMapping("/update")
-    public Result update(@RequestBody Customer customer){
-        customerService.updateById(customer);
+    @AllowedRoles({Role.ADMIN, Role.CUSTOMER})
+    public Result update(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user,
+                         @RequestBody Customer customer){
+        user.requireOwnerOrAdmin(customer.getId());
+        if (user.role() == Role.ADMIN) {
+            customerService.updateById(customer);
+        } else {
+            customerService.updateOwnProfile(customer);
+        }
         return Result.success();
     }
 

@@ -1,84 +1,35 @@
 package com.example.controller;
 
+import com.example.auth.CurrentUser;
 import com.example.common.Result;
-import com.example.entity.Customer;
-import com.example.entity.Orders;
-import com.example.service.CustomerService;
 import com.example.service.OrdersService;
-import com.github.pagehelper.PageInfo;
-import jakarta.annotation.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
-import java.util.Map;
-
-/**
- * 订单模块前端请求的接口入口
- */
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/orders")
 public class OrdersController {
+    private final OrdersService orders;
 
-    @Resource
-    private OrdersService ordersService;
-    @Resource
-    private CustomerService customerService;
-
-
-    /**
-     * 新增
-     */
-    @PostMapping("/add")
-    public Result add(@RequestBody Orders orders){
-        System.out.println("接收到参数: " + orders);
-
-        ordersService.add(orders);
-        return Result.success();
-    }
-    
-    /**
-     * 更新
-     */
-    @PutMapping("/update")
-    public Result update(@RequestBody Orders orders){
-        ordersService.updateById(orders);
-        return Result.success();
+    public OrdersController(OrdersService orders) {
+        this.orders = orders;
     }
 
-
-    /**
-     * 根据id删除
-     */
-    @DeleteMapping("/deleteById/{id}")
-    public Result delete(@PathVariable Integer id){
-        ordersService.deleteById(id);
-        return Result.success();
-    }
-
-    /**
-     * 分页查询
-     */
     @GetMapping("/selectPage")
-    public Result selectPage(
-                             @RequestParam Integer customerId,
-                             @RequestParam String role,
-                             @RequestParam(defaultValue = "1") Integer pageNum,
-                             @RequestParam(defaultValue = "5") Integer pageSize){
-        PageInfo<Orders> pageInfo = ordersService.selectPage(customerId,role,pageNum,pageSize);
-        return Result.success(pageInfo);
+    public Result selectPage(@RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user,
+                             @RequestParam(required = false) Integer customerId,
+                             @RequestParam(required = false) String customerName,
+                             @RequestParam(required = false) String status,
+                             @RequestParam(defaultValue = "1") int pageNum,
+                             @RequestParam(defaultValue = "10") int pageSize) {
+        return Result.success(orders.selectPage(user, customerId, customerName, status, pageNum, pageSize));
     }
 
-
-    /**
-     *  查询名字
-     */
-    @GetMapping("getName")
-    public Result getName(@RequestParam String name){
-        Customer customer = customerService.getByName(name);
-        if (customer == null) {
-            return Result.success(-1);
-        }
-        return Result.success(customer.getId());
+    // 旧入口不具备事务和流水保障，任何角色都不能直接改写历史订单。
+    @RequestMapping(path = {"/add", "/update", "/deleteById/{id}"},
+            method = {RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
+    public Result rejectLegacyWrite() {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "请使用预订或取消操作");
     }
 }

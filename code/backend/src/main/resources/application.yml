@@ -19,7 +19,8 @@ spring:
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 登录查询和改密参数包含密码哈希，关闭 MyBatis 的语句和结果输出。
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
     map-underscore-to-camel-case: true
 
 # 文件上传的前缀url
