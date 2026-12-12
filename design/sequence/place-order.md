@@ -1,6 +1,6 @@
-# UC-03 预订下单 —— 顺序图说明（v0.2）
+# UC-03 预订下单 —— 顺序图说明（v0.3）
 
-> 实验三 · 软件设计 ｜ 角色 B：何奕佳 ｜ 2026-12-02
+> 实验三 · 软件设计 ｜ 角色 B：何奕佳 ｜ v0.3 · 2026-12-08（头部版本与 A 的检查口径对齐）
 > 依据：[`design/README.md`](../README.md) 第 4.2 节操作契约、4.3 状态规则、4.5 场景 S1/S2；[UC-03](../../requirements/uc-03-place-order.md) v0.2；[订单字典](../../database/schema/order.md) v0.5、[花束字典](../../database/schema/bouquet.md) v0.3
 > 文件：`place-order-v0.1.drawio`（可编辑源文件）、`place-order-v0.1.png`（导出图）
 > **全部为设计推演，未运行程序**；异常与备选分支只约定系统应返回什么，不代表已通过测试。
