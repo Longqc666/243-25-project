@@ -53,7 +53,13 @@
             </exclusions>
         </dependency>
 
-    </dependencies>
+
+        <!-- 单元测试：Mockito + JUnit 5（本模块 FR-05/06 用例使用） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>    </dependencies>
 
     <build>
         <plugins>
