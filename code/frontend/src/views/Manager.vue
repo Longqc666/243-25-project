@@ -30,7 +30,7 @@
               <el-icon><Shop /></el-icon>
               <span>商  店</span>
             </template>
-            <el-menu-item v-if="data.user.role === 'ADMIN'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束列表</span></el-menu-item>
+            <el-menu-item v-if="data.user.role !== 'CUSTOMER'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束管理</span></el-menu-item>
             <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/flowers"><el-icon><ShoppingCart /></el-icon><span>选购花束</span></el-menu-item>
             <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/my-orders"><el-icon><Tickets /></el-icon><span>我的订单</span></el-menu-item>
             <el-menu-item v-else index="/orders"><el-icon><Tickets /></el-icon><span>{{ data.user.role === 'EMPLOYEE' ? '本店订单' : '全部订单' }}</span></el-menu-item>

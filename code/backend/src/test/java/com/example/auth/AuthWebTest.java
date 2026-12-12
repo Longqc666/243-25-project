@@ -1,5 +1,6 @@
 package com.example.auth;
 
+import com.example.common.CurrentUserProvider;
 import com.example.controller.CustomerController;
 import com.example.controller.FlowerController;
 import com.example.controller.OrdersController;
@@ -173,16 +174,19 @@ class AuthWebTest {
     }
 
     @Test
-    void administratorCanOnlyReadTheLegacyFlowerList() throws Exception {
+    void administratorReadsTheFlowerListButOnlyEmployeesPublish() throws Exception {
         String token = loginAsAdmin();
         mvc.perform(get("/flower/selectPage").header("Authorization", token))
                 .andExpect(status().isOk());
-        mvc.perform(post("/flower/add").header("Authorization", token))
+        // 发布/编辑只属于商家；管理员可以读列表和做内容清理（删除）
+        mvc.perform(post("/flower/add").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(put("/flower/update").header("Authorization", token))
+        mvc.perform(put("/flower/update").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/flower/deleteById/1").header("Authorization", token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -277,8 +281,8 @@ class AuthWebTest {
     @EnableWebMvc
     @Import({AuthWebConfiguration.class, AuthService.class, AuthSessions.class,
             GlobalExceptionHandler.class, WebController.class, CustomerController.class,
-            OrdersController.class, FlowerController.class, CustomerService.class,
-            OrdersService.class})
+            OrdersController.class, FlowerController.class, CurrentUserProvider.class,
+            CustomerService.class, OrdersService.class})
     static class WebConfiguration {
         @Bean AdminMapper adminMapper() { return mock(AdminMapper.class); }
         @Bean EmployeeMapper employeeMapper() { return mock(EmployeeMapper.class); }

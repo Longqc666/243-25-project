@@ -33,8 +33,13 @@ public class Result {
     }
 
     public static Result error(String msg) {
+        return error("500", msg);
+    }
+
+    /** 带业务错误码的失败返回，例如 401/403/409，前端按 code 区分处理。 */
+    public static Result error(String code, String msg) {
         Result result = new Result();
-        result.setCode("500");
+        result.setCode(code);
         result.setMsg(msg);
         return result;
     }

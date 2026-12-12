@@ -11,6 +11,8 @@ const request = axios.create({
 // request 拦截器
 // 可以自请求发送前对请求做一些处理
 request.interceptors.request.use(config => {
+    config.headers['Content-Type'] = 'application/json;charset=utf-8';
+    // 登录鉴权（C6）已合入：统一用 Authorization: Bearer <token>，不再发送临时身份头。
     if (config.url !== '/login') {
         Object.assign(config.headers, authorizationHeaders())
     }

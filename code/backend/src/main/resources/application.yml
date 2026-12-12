@@ -25,3 +25,10 @@ mybatis:
 
 # 文件上传的前缀url
 fileBaseUrl: ${ZK_FILE_BASE_URL:http://localhost:9091}
+
+app:
+  auth:
+    # 登录鉴权（分工表 C6）已合入：身份由拦截器解析 Authorization 头并写入请求属性。
+    # 这里只保留“允许 X-User-Id / X-User-Role 临时身份头”的兜底开关，默认关闭；
+    # 仅在本机跑旧接口测试时才需要临时打开。
+    dev-header-identity: ${APP_DEV_HEADER_IDENTITY:false}
