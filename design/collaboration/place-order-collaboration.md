@@ -47,16 +47,16 @@ v0.3 只对齐 B 顺序图 v0.3 的三处改动，其余消息与 v0.2 相同：
 - **E2 / E5**：M6 条件扣减失败 → M7 → M8；若活动图 D3 已发现下架或余量不足，可先返回 E2。失败方无持久化写入，其他成功事务的扣减保留。
 - **E1 / E6**：E1 的业务参数拒绝对应 M5，不新增返回消息编号；任一步持久化失败整体回滚（E6），不留部分记录。
 
-## 4 提交评审前的待确认项
+## 4 评审和待确认项
 
 | 编号 | 当前状态 | 待确认 |
 |---|---|---|
-| C01 | **A1 部分已闭合**：顺序图 v0.3（3601667）已在 M3 增加“核验归属与原请求参数”、M4 限定一致才返回、M4′ 定拒绝口径，协作图 v0.3 已同步 | A2 取消重放时类图 §4.2 与状态图 R3/R4 的归属校验口径仍不同，待 A 与 D 确认并同步类图 |
+| C01 | **A1 与 A2 均已闭合**。A1 由 M3/M4/M4′ 核验归属和原请求；A2 已同步到[类图 §4.2](../class/class-model.md#42-orderservicecancelorder)，命中取消键后核验当前顾客和目标订单，对应状态图 R3/R4 | [A 的终审意见](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7606523109)。协作图 v0.3 仍待 B 最终复核。 |
 | C02 | 已同步 M6 的 `expectedVersion`；M9 说明 version+1 | 已核对。[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454) 确认扣减校验上架、余量和版本。[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N4 从同一版本读取上架状态、余量和报价，N5 按该版本扣减。 |
 | C03 | 已区分失败方无写入与全局库存；M4′ 补上了“键命中但无权”的拒绝返回 | E1 仍无独立返回编号；E6 只在事务说明中表达，不声称已做程序测试 |
-| C04 | 仍忠实保留顺序图 v0.3 的 M10–M15 | M15 已统一为仅返回 orderNo（[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454)、[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N11）。M10–M12 的合计落库顺序、M13 的完整流水字段仍待对齐。 |
+| C04 | 仍忠实保留顺序图 v0.3 的 M10–M15 | M15 已统一为仅返回 orderNo（[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454)、[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N11）。N6/N7 要求合计等于唯一明细金额，M10–M12 的具体写入顺序仍待 B 确认。N8 已列花束及操作者，M13 参数表仍缺这两项。 |
 
-详见 [六场景走查](../walkthrough.md)。本版根据组员实际发布的复核意见更新，待何奕佳复核 v0.3。
+详见 [六场景走查](../walkthrough.md)。本节于 2026-12-12 回填 A 的终审意见。协作图 v0.3 和 S1/S2 待何奕佳核对。
 
 ## 5 版本与工具记录
 
