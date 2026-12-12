@@ -22,6 +22,8 @@ const router = createRouter({
     },
     { path: '/flowers', name: 'flower-search', component: () => import('@/views/Search.vue') },
     { path: '/flowers/:id', name: 'flower-detail', component: () => import('@/views/FlowerDetail.vue') },
+    { path: '/place-order', name: 'place-order', component: () => import('@/views/PlaceOrder.vue') },
+    { path: '/my-orders', name: 'my-orders', component: () => import('@/views/MyOrders.vue') },
     { path: '/login', component: () => import('@/views/Login.vue')},
     { path: '/register', component: () => import('@/views/Register.vue')},
   ]
