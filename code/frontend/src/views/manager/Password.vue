@@ -22,24 +22,30 @@
 <script setup>
 import {reactive} from "vue"
 import request from "@/utils/request";
+import { clearSession } from "@/utils/session";
 import {ElMessage} from "element-plus";
 import router from "@/router";
 
 const data = reactive({
-  user: JSON.parse(localStorage.getItem('system-user') || '{}'),
+  user: { password: '', newPassword: '', confirmPasword: '' },
 })
 
 // 把当前修改的用户信息存储到后台数据库
 const save = () => {
+  if (!data.user.password || !data.user.newPassword) {
+    ElMessage.error('请输入原密码和新密码')
+    return
+  }
   if (data.user.newPassword !== data.user.confirmPasword) {
     ElMessage.error('确认新密码错误')
     return
   }
-  request.put('/updatePassword', data.user).then(res => {
+  const { password, newPassword } = data.user
+  request.put('/updatePassword', { password, newPassword }).then(res => {
     if (res.code === '200') {
       ElMessage.success('修改密码成功')
       // 清空缓存
-      localStorage.removeItem('system-user')
+      clearSession()
       router.push('/login')
     } else {
       ElMessage.error(res.msg)

@@ -3,7 +3,7 @@
     <div class="card" style="padding: 30px">
       <el-form :model="data.user" label-width="100px" style="padding-right: 50px">
         <div style="margin: 20px 0; text-align: center">
-          <el-upload :show-file-list="false" class="avatar-uploader" :action="uploadUrl" :on-success="handleFileUpload">
+          <el-upload :show-file-list="false" class="avatar-uploader" :action="uploadUrl" :headers="uploadHeaders" :on-success="handleFileUpload">
             <img v-if="data.user.avatar" :src="data.user.avatar" class="avatar" />
             <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
           </el-upload>
@@ -25,10 +25,12 @@
 <script setup>
 import {reactive} from "vue"
 import request from "@/utils/request";
+import { authorizationHeaders } from "@/utils/session";
 import {ElMessage} from "element-plus";
 
 // 文件上传的接口地址
 const uploadUrl = import.meta.env.VITE_BASE_URL + '/files/upload'
+const uploadHeaders = authorizationHeaders()
 
 const data = reactive({
   user: JSON.parse(localStorage.getItem('system-user') || '{}'),

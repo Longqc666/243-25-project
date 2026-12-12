@@ -2,7 +2,8 @@
   <div class="login-container">
     <div class="login-box">
       <div style="font-weight: bold; font-size: 24px; text-align: center; margin-bottom: 30px; color: #1450aa">晴 天 花 店</div>
-      <el-form :model="data.form"  ref="formRef" :rules="data.rules">
+      <el-form :model="data.form" ref="formRef" :rules="data.rules" @submit.prevent="login">
+        <p v-if="returnToOrders" class="login-hint" role="status">请使用顾客账号登录</p>
         <el-form-item prop="username">
           <el-input :prefix-icon="User" size="large" v-model="data.form.username" placeholder="请输入账号" />
         </el-form-item>
@@ -12,31 +13,29 @@
         <el-form-item prop="role">
           <el-select size="large" style="width: 100%" v-model="data.form.role">
             <el-option value="ADMIN" label="管理员"></el-option>
-            <el-option value="EMPLOYEE" label="员工"></el-option>
+            <el-option value="EMPLOYEE" label="商家"></el-option>
             <el-option value="CUSTOMER" label="顾客"></el-option>
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button size="large" type="primary" style="width: 100%" @click="login">登 录</el-button>
+          <el-button size="large" type="primary" native-type="submit" :loading="submitting" style="width: 100%">登 录</el-button>
         </el-form-item>
       </el-form>
-      <div style="text-align: right;">
-        还没有账号？请 <a href="/register">注册</a>
-      </div>
     </div>
 
   </div>
 </template>
 
 <script setup>
-  import { reactive, ref } from "vue";
+  import { computed, reactive, ref } from "vue";
   import { User, Lock } from "@element-plus/icons-vue";
   import request from "@/utils/request";
+  import { saveSession } from "@/utils/session";
   import {ElMessage} from "element-plus";
   import router from "@/router";
 
   const data = reactive({
-    form: {},
+    form: { role: 'CUSTOMER' },
     rules: {
       username: [
         { required: true, message: '请输入账号', trigger: 'blur' },
@@ -48,25 +47,29 @@
   })
 
   const formRef = ref()
+  const submitting = ref(false)
+  const returnToOrders = computed(() => router.currentRoute.value.query.returnTo === 'orders')
 
-  // 点击登录按钮的时候会触发这个方法
-  const login = () => {
-    formRef.value.validate((valid => {
-      if (valid) {
-        // 调用后台的接口
-        request.post('/login', data.form).then(res => {
-          if (res.code === '200') {
-            ElMessage.success("登录成功")
-            router.push('/')
-            localStorage.setItem('system-user', JSON.stringify(res.data))
-          } else {
-            ElMessage.error(res.msg)
-          }
-        })
+  const login = async () => {
+    if (submitting.value) return
+    submitting.value = true
+    try {
+      const valid = await formRef.value.validate().catch(() => false)
+      if (!valid) return
+      const res = await request.post('/login', data.form)
+      if (res.code !== '200') {
+        ElMessage.error(res.msg)
+        return
       }
-    })).catch(error => {
-      console.error(error)
-    })
+      saveSession(res.data)
+      ElMessage.success('登录成功')
+      const showOrders = returnToOrders.value && res.data.user.role === 'CUSTOMER'
+      await router.replace(showOrders ? '/my-orders' : '/home')
+    } catch {
+      ElMessage.error('登录服务暂时不可用，请稍后重试')
+    } finally {
+      submitting.value = false
+    }
   }
 
 </script>
@@ -78,9 +81,13 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  //background: linear-gradient(to top, #7f7fd5, #86a8e7, #91eae4);
   background-image: url("@/assets/imgs/db.jpg");
   background-size: cover;
+}
+.login-hint {
+  margin-bottom: 16px;
+  text-align: center;
+  color: #1450aa;
 }
 .login-box {
   width: 350px;

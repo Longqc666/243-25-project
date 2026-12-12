@@ -40,12 +40,15 @@
     <el-dialog title="信息" width="40%" v-model="data.formVisible" :close-on-click-modal="false" destroy-on-close>
       <el-form :model="data.form" label-width="100px" style="padding-right: 50px">
         <el-form-item label="头像" prop="avatar">
-          <el-upload :action="uploadUrl" list-type="picture" :on-success="handleImgSuccess">
+          <el-upload :action="uploadUrl" :headers="uploadHeaders" list-type="picture" :on-success="handleImgSuccess">
             <el-button type="primary">上传图片</el-button>
           </el-upload>
         </el-form-item>
         <el-form-item label="账号" prop="username">
           <el-input v-model="data.form.username" autocomplete="off" />
+        </el-form-item>
+        <el-form-item v-if="!data.form.id" label="初始密码" prop="password">
+          <el-input v-model="data.form.password" type="password" show-password autocomplete="new-password" />
         </el-form-item>
         <el-form-item label="名称" prop="name">
           <el-input v-model="data.form.name" autocomplete="off" />
@@ -64,11 +67,13 @@
 
 <script setup>
 import request from "@/utils/request";
+import { authorizationHeaders } from "@/utils/session";
 import {reactive} from "vue";
 import {ElMessageBox, ElMessage} from "element-plus";
 
 // 文件上传的接口地址
 const uploadUrl = import.meta.env.VITE_BASE_URL + '/files/upload'
+const uploadHeaders = authorizationHeaders()
 
 const data = reactive({
   pageNum: 1,
