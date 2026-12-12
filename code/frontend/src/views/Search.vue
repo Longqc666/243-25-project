@@ -1,17 +1,15 @@
 <script setup>
-import { onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import request from '@/utils/request'
 
 const route = useRoute()
 const router = useRouter()
-// 颜色取值必须与 database/README.md 的「字段值域约定」一致，避免自由输入与存量数据对不上。
-const colorOptions = ['红色', '白色', '黄色', '粉色', '紫色', '蓝色', '橙色']
 const filters = [
   { key: 'keyword', label: '花名', placeholder: '例如玫瑰' },
   { key: 'theme', label: '花语或场景', placeholder: '例如生日' },
-  { key: 'color', label: '颜色', options: colorOptions },
-  { key: 'festival', label: '节日档期', placeholder: '例如母亲节' },
+  { key: 'color', label: '颜色', optionsKey: 'colors' },
+  { key: 'festival', label: '节日档期', optionsKey: 'festivals' },
   { key: 'minPrice', label: '最低价（元/束）', price: true },
   { key: 'maxPrice', label: '最高价（元/束）', price: true },
 ]
@@ -27,6 +25,9 @@ const page = ref(1)
 const loading = ref(false)
 const requestError = ref('')
 const inputError = ref('')
+const optionsError = ref('')
+const filterOptions = ref({ colors: [], festivals: [] })
+const optionsController = new AbortController()
 let pending
 
 function queryFields(query) {
@@ -42,6 +43,18 @@ function validatePrices({ minPrice, maxPrice }) {
     return '最低价格不能大于最高价格。'
   }
   return ''
+}
+
+async function loadFilterOptions() {
+  optionsError.value = ''
+  try {
+    const result = await request.get('/flower/filter-options', { signal: optionsController.signal })
+    if (optionsController.signal.aborted) return
+    if (result.code !== '200') throw new Error(result.msg)
+    filterOptions.value = result.data
+  } catch {
+    if (!optionsController.signal.aborted) optionsError.value = '颜色和节日档期加载失败。'
+  }
 }
 
 async function load() {
@@ -105,7 +118,11 @@ function search() {
 watch(() => route.fullPath, () => {
   if (route.name === 'flower-search') load()
 }, { immediate: true })
-onBeforeUnmount(() => pending?.abort())
+onMounted(loadFilterOptions)
+onBeforeUnmount(() => {
+  pending?.abort()
+  optionsController.abort()
+})
 </script>
 
 <template>
@@ -117,9 +134,11 @@ onBeforeUnmount(() => pending?.abort())
     <form class="filters" novalidate @submit.prevent="search">
       <label v-for="field in filters" :key="field.key">
         {{ field.label }}
-        <select v-if="field.options" v-model="form[field.key]">
+        <select v-if="field.optionsKey" v-model="form[field.key]">
           <option value="">全部</option>
-          <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+          <option v-if="form[field.key] && !filterOptions[field.optionsKey].includes(form[field.key])"
+            :value="form[field.key]" disabled hidden>{{ form[field.key] }}</option>
+          <option v-for="option in filterOptions[field.optionsKey]" :key="option" :value="option">{{ option }}</option>
         </select>
         <input v-else v-model.trim="form[field.key]" :inputmode="field.price ? 'decimal' : 'text'"
           :placeholder="field.placeholder" :maxlength="field.price ? 11 : 100">
@@ -135,6 +154,9 @@ onBeforeUnmount(() => pending?.abort())
         <el-button native-type="button" @click="navigate({})">重置</el-button>
       </div>
     </form>
+    <div v-if="optionsError" role="alert" class="message">
+      {{ optionsError }} <el-button native-type="button" @click="loadFilterOptions">重新加载选项</el-button>
+    </div>
     <p v-if="inputError" role="alert" class="message">{{ inputError }}</p>
     <p v-if="loading" role="status" class="message">正在检索花束…</p>
     <div v-else-if="requestError" role="alert" class="message">

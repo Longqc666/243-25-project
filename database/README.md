@@ -84,7 +84,7 @@ mysql -u root -p -e "SOURCE database/migration_v2.sql"
 
 ### 字段值域
 
-检索、发布和详情共用同一套取值，避免自由输入与存量数据对不上。`code/frontend/src/views/Search.vue` 的颜色下拉按本表生成；新增取值要同时改这里、迁移脚本和前端选项。
+检索、发布和详情共用同一套取值。检索页的颜色和节日档期下拉由 `GET /flower/filter-options` 从当前可检索花束的发布字段读取。
 
 | 字段 | 允许值 | 约束来源 |
 | --- | --- | --- |
@@ -96,6 +96,6 @@ mysql -u root -p -e "SOURCE database/migration_v2.sql"
 | `stock_change.change_type` | `RESERVE`、`RELEASE`、`ADJUST` | `ck_stock_change_type` |
 | `order_status_log.to_status` | `VALID`、`CANCELLED` | `ck_order_status_log_transition` |
 
-检索对 `flower.color` 用 `LIKE` 做包含匹配，输入「红」也能命中「红色」；但发布和存量数据必须按全称写入，否则输入「红色」筛不到存成「红」的记录。检索只返回 `status = 'ON_SHELF' AND stock > 0` 的花束，库存为 0 视为售罄、不进入列表，详情页才显示状态。
+检索按颜色和节日档期的选中值匹配，忽略字段首尾的空格。同一筛选项只出现一次，空字段不提供选项。检索只返回 `status = 'ON_SHELF' AND stock > 0` 的花束，库存为 0 视为售罄、不进入列表，详情页才显示状态。
 
 `earliest_delivery_date` 是为 UC-03 与 UC-06 共用日期来源预留的可空字段。Q-03 定稿前无配置的详情显示“待确认”。B、D 接入前按上述字段映射，并确认组内设计中全局请求键与代码分工中顾客内请求键的差异。

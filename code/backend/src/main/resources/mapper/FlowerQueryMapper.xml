@@ -3,10 +3,14 @@
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.mapper.FlowerQueryMapper">
+    <sql id="visibleBouquets">
+        f.status = 'ON_SHELF' AND f.stock &gt; 0
+    </sql>
+
     <select id="search" resultType="com.example.entity.Flower">
         SELECT f.id, f.name, f.image, f.price, f.stock
         FROM flower f
-        WHERE f.status = 'ON_SHELF' AND f.stock &gt; 0
+        WHERE <include refid="visibleBouquets"/>
         <if test="criteria.keyword != null">
             AND f.name LIKE #{criteria.keyword} ESCAPE '!'
         </if>
@@ -14,10 +18,10 @@
             AND (f.meaning LIKE #{criteria.theme} ESCAPE '!' OR f.occasion LIKE #{criteria.theme} ESCAPE '!')
         </if>
         <if test="criteria.color != null">
-            AND f.color LIKE #{criteria.color} ESCAPE '!'
+            AND TRIM(f.color) = #{criteria.color}
         </if>
         <if test="criteria.festival != null">
-            AND f.festival LIKE #{criteria.festival} ESCAPE '!'
+            AND TRIM(f.festival) = #{criteria.festival}
         </if>
         <if test="criteria.minPrice != null">
             AND f.price &gt;= #{criteria.minPrice}
@@ -29,8 +33,9 @@
         <choose>
             <when test="criteria.sort == 'price_asc'">f.price ASC,</when>
             <when test="criteria.sort == 'price_desc'">f.price DESC,</when>
+            <otherwise>f.listed_at DESC,</otherwise>
         </choose>
-        f.listed_at DESC, f.id DESC
+        f.id ASC
     </select>
 
     <select id="find" resultType="com.example.entity.FlowerCatalogEntry">
@@ -39,5 +44,20 @@
         FROM flower f
         LEFT JOIN employee s ON s.id = f.merchant_id
         WHERE f.id = #{id}
+    </select>
+    <select id="findVisibleColors" resultType="string">
+        SELECT DISTINCT TRIM(f.color) AS option_value
+        FROM flower f
+        WHERE <include refid="visibleBouquets"/>
+          AND NULLIF(TRIM(f.color), '') IS NOT NULL
+        ORDER BY option_value
+    </select>
+
+    <select id="findVisibleFestivals" resultType="string">
+        SELECT DISTINCT TRIM(f.festival) AS option_value
+        FROM flower f
+        WHERE <include refid="visibleBouquets"/>
+          AND NULLIF(TRIM(f.festival), '') IS NOT NULL
+        ORDER BY option_value
     </select>
 </mapper>

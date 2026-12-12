@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -37,8 +38,16 @@ public class FlowerQueryService {
         }
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public FilterOptions filterOptions() {
+        return new FilterOptions(mapper.findVisibleColors(), mapper.findVisibleFestivals());
+    }
+
     public Optional<Detail> find(int id) {
         return Optional.ofNullable(mapper.find(id)).map(Detail::from);
+    }
+
+    public record FilterOptions(List<String> colors, List<String> festivals) {
     }
 
     public record Detail(int id, String status, boolean bookable, String name, String image, String meaning,
