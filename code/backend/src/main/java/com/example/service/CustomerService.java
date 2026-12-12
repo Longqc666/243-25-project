@@ -1,9 +1,8 @@
 package com.example.service;
 
 import cn.hutool.core.util.ObjectUtil;
+import com.example.auth.Passwords;
 import com.example.entity.Customer;
-import com.example.entity.Customer;
-import com.example.entity.Account;
 import com.example.exception.CustomException;
 import com.example.mapper.CustomerMapper;
 import com.github.pagehelper.PageHelper;
@@ -29,9 +28,7 @@ public class CustomerService {
         if(ObjectUtil.isNotNull(dbCustomer)){
             throw new CustomException("已存在此账号");
         }
-        if(ObjectUtil.isEmpty(customer.getPassword())){
-            customer.setPassword("123456");   /*默认密码*/
-        }
+        customer.setPassword(Passwords.encode(customer.getPassword()));
         if(ObjectUtil.isEmpty(customer.getName())){
             customer.setName(customer.getUsername());   /*默认名字*/
         }
@@ -44,6 +41,9 @@ public class CustomerService {
         customerMapper.updateById(customer);
     }
 
+    public void updateOwnProfile(Customer customer) {
+        customerMapper.updateOwnProfile(customer);
+    }
 
     public PageInfo<Customer> selectPage(Customer customer,Integer pageNum, Integer pageSize) {
         List<Customer> list;
@@ -58,50 +58,8 @@ public class CustomerService {
 
 
     public void deleteById(Integer id) {
-        customerMapper.deleteById(id);
-    }
-
-    /**
-     * 登录
-     */
-    public Customer login(Account account) {
-        Customer dbCustomer = customerMapper.selectByUsername(account.getUsername());
-        if (ObjectUtil.isNull(dbCustomer)) {
-            throw new CustomException("用户不存在");
+        if (customerMapper.deleteById(id) != 1) {
+            throw new CustomException("顾客不存在或仍有关联订单，无法删除");
         }
-        if (!account.getPassword().equals(dbCustomer.getPassword())) {
-            throw new CustomException("账号或密码错误");
-        }
-        return dbCustomer;
-    }
-
-    /**
-     * 注册
-     */
-    public void register(Account account) {
-        Customer customer = new Customer();
-        customer.setUsername(account.getUsername());
-        customer.setPassword(account.getPassword());
-        add(customer);
-    }
-
-    
-    /**
-     * 修改密码
-     */
-    public void updatePassword(Account account) {
-        Customer dbCustomer = customerMapper.selectByUsername(account.getUsername());
-        if (ObjectUtil.isNull(dbCustomer)) {
-            throw new CustomException("用户不存在");
-        }
-        if (!account.getPassword().equals(dbCustomer.getPassword())) {
-            throw new CustomException("原密码错误");
-        }
-        dbCustomer.setPassword(account.getNewPassword());
-        customerMapper.updateById(dbCustomer);
-    }
-
-    public Customer getByName(String name) {
-        return customerMapper.getByName(name);
     }
 }

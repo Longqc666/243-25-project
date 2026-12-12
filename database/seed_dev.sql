@@ -1,17 +1,17 @@
--- 仅本地演示用种子数据；密码为明文，和当前代码一致，后续认证改造时统一改为 BCrypt。
+-- 本地演示数据。演示账号密码已保存为 BCrypt 哈希。
 -- 不要在生产环境执行，也不要把真实账号密码写进本文件。
 USE `FlowerShopSystem`;
 
 INSERT INTO `admin` (`username`, `password`, `name`, `role`)
-SELECT 'BOSS', 'boss', '花店老板', 'ADMIN'
+SELECT 'BOSS', '$2a$10$l1kQHG92kKctSi5OKGlNBenAj9cifaXSiPr/2fHkABio2j3N7TEaa', '花店老板', 'ADMIN'
 WHERE NOT EXISTS (SELECT 1 FROM `admin` WHERE `username` = 'BOSS');
 
 INSERT INTO `employee` (`username`, `password`, `name`, `sex`, `roly`, `salary`, `role`)
-SELECT 'staff', '123456', '店员', '女', '店员', 5000.00, 'EMPLOYEE'
+SELECT 'staff', '$2a$10$docTfuaRfIONl7jEytcVi.N0kfHw0OyGObv8i5lXt/d4qYmtPYk5W', '店员', '女', '店员', 5000.00, 'EMPLOYEE'
 WHERE NOT EXISTS (SELECT 1 FROM `employee` WHERE `username` = 'staff');
 
 INSERT INTO `customer` (`username`, `password`, `name`, `phone`, `address`, `role`)
-SELECT 'customer', '123456', '演示顾客', '13800000000', '演示地址', 'CUSTOMER'
+SELECT 'customer', '$2a$10$sfhCxwG1QQH4qco4x2JXDuQcijt99cs.zJw5U.PxVP5XM5qXMLw0O', '演示顾客', '13800000000', '演示地址', 'CUSTOMER'
 WHERE NOT EXISTS (SELECT 1 FROM `customer` WHERE `username` = 'customer');
 
 INSERT INTO `flower` (`name`, `stock`, `meaning`, `image`, `price`)
