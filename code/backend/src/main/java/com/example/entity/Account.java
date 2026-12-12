@@ -1,8 +1,11 @@
 package com.example.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * 角色用户父类
  */
+@JsonIgnoreProperties(value = {"password", "newPassword"}, allowSetters = true)
 public class Account {
     private Integer id;
     /** 用户名 */

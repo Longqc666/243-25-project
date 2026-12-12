@@ -5,12 +5,12 @@
 <mapper namespace="com.example.mapper.CustomerMapper">
 
     <insert id="insert" parameterType="com.example.entity.Customer" useGeneratedKeys="true">
-        insert into Customer(username, password, name, avatar, address, phone, role)
+        insert into customer(username, password, name, avatar, address, phone, role)
         values (#{username}, #{password}, #{name}, #{avatar}, #{address}, #{phone}, #{role})
     </insert>
 
     <update id="updateById" parameterType="com.example.entity.Customer">
-        update Customer set username = #{username}, password = #{password}, name = #{name}, avatar = #{avatar}, address = #{address}, phone = #{phone}, role = #{role}
+        update customer set username = #{username}, name = #{name}, avatar = #{avatar}, address = #{address}, phone = #{phone}
         where id = #{id}
     </update>
 

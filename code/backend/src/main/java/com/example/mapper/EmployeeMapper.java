@@ -2,8 +2,8 @@ package com.example.mapper;
 
 import com.example.entity.Employee;
 import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -17,6 +17,12 @@ public interface EmployeeMapper {
 
     @Select("select * from employee where username=#{username}")
     Employee selectByUsername(String username);
+
+    @Select("select * from employee where id = #{id}")
+    Employee selectById(Integer id);
+
+    @Update("update employee set name = #{name}, avatar = #{avatar}, sex = #{sex} where id = #{id}")
+    void updateOwnProfile(Employee employee);
 
     /**
      *查询

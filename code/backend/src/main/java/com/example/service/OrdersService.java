@@ -1,66 +1,45 @@
 package com.example.service;
 
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.unit.DataUnit;
-import cn.hutool.core.util.ObjectUtil;
+import com.example.auth.CurrentUser;
+import com.example.auth.Role;
 import com.example.entity.Orders;
-import com.example.entity.Orders;
-import com.example.exception.CustomException;
 import com.example.mapper.OrdersMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
-import jakarta.annotation.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * 花朵商品业务处理
- **/
+import java.util.Set;
 
 @Service
 public class OrdersService {
+    private final OrdersMapper orders;
 
-    @Resource
-    private OrdersMapper ordersMapper;
-
-
-    public void updateById(Orders orders) {
-        ordersMapper.updateById(orders);
+    public OrdersService(OrdersMapper orders) {
+        this.orders = orders;
     }
 
-
-
-    public PageInfo<Orders> selectPage(Integer customerId,String role,Integer pageNum, Integer pageSize) {
-        System.out.println("查询订单 - customerId: " + customerId);
-        System.out.println("查询订单 - role: " + role);
-
-        List<Orders> list;
-        PageHelper.startPage(pageNum,pageSize);
-        if("CUSTOMER".equals(role)){
-            list=ordersMapper.selectByCustomerId(customerId);
-        }else{
-            if(customerId > 0){
-                list=ordersMapper.selectByCustomerId(customerId);
-            }else if(customerId == 0){
-                list = ordersMapper.selectAll();
-            }else{
-                list = new ArrayList<>();
-            }
+    public PageInfo<Orders> selectPage(CurrentUser user, Integer customerId, String customerName,
+                                       String status, int pageNum, int pageSize) {
+        if (status != null && !Set.of("VALID", "CANCELLED", "COMPLETED").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "订单状态无效");
         }
-        return PageInfo.of(list);
-    }
-
-
-    public void deleteById(Integer id) {
-        ordersMapper.deleteById(id);
-    }
-
-
-    public void add(Orders orders) {
-        orders.setStatus("等待中");
-        orders.setTime(DateUtil.now());
-        ordersMapper.insert(orders);
+        if (pageSize < 1 || pageSize > 100 || pageNum < 1 || pageNum > Integer.MAX_VALUE / pageSize) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "分页参数无效");
+        }
+        if (user.role() != Role.ADMIN) {
+            customerId = user.role() == Role.CUSTOMER ? user.id() : null;
+            customerName = null;
+        } else if (customerId != null && customerId == 0) {
+            customerId = null;
+        }
+        Integer merchantId = user.role() == Role.EMPLOYEE ? user.id() : null;
+        try {
+            PageHelper.startPage(pageNum, pageSize);
+            return PageInfo.of(orders.selectPage(customerId, merchantId, customerName, status));
+        } finally {
+            PageHelper.clearPage();
+        }
     }
 }

@@ -1,18 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.mapper.OrdersMapper">
+    <sql id="orderView">
+        SELECT o.id, o.customerId, c.name AS customerName, o.order_no,
+               COALESCE(i.flower_name_snapshot, o.flowerName) AS flowerName,
+               COALESCE(i.quantity, o.quantity) AS quantity, i.unit_price_snapshot,
+               COALESCE(o.total_amount, o.amount) AS amount, o.status,
+               o.delivery_date, o.fulfillment_type, COALESCE(o.created_at, o.time) AS time, o.cancelled_at
+        FROM orders o
+        LEFT JOIN customer c ON c.id = o.customerId
+        LEFT JOIN order_item i ON i.order_id = o.id
+    </sql>
 
-    <insert id="insert" parameterType="com.example.entity.Orders" useGeneratedKeys="true">
-        insert into orders(customerId, flowerName, amount, quantity, status, time)
-        values (#{customerId}, #{flowerName}, #{amount}, #{quantity}, #{status}, #{time})
-    </insert>
-
-    <update id="updateById" parameterType="com.example.entity.Orders">
-        update orders set  customerId = #{customerId}, flowerName = #{flowerName}, amount = #{amount}, status = #{status}, time = #{time}, quantity = #{quantity}
-        where id = #{id}
-    </update>
-
-
+    <select id="selectPage" resultType="com.example.entity.Orders">
+        <include refid="orderView"/>
+        <if test="merchantId != null">
+            JOIN flower f ON f.id = i.flower_id AND f.merchant_id = #{merchantId}
+        </if>
+        <where>
+            <if test="customerId != null">AND o.customerId = #{customerId}</if>
+            <if test="customerName != null">AND c.name LIKE CONCAT('%', #{customerName}, '%')</if>
+            <if test="status != null">AND o.status = #{status}</if>
+        </where>
+        ORDER BY COALESCE(o.created_at, o.time) DESC, o.id DESC
+    </select>
 </mapper>

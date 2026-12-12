@@ -1,7 +1,7 @@
 package com.example.service;
 
 import cn.hutool.core.util.ObjectUtil;
-import com.example.entity.Account;
+import com.example.auth.Passwords;
 import com.example.entity.Admin;
 import com.example.exception.CustomException;
 import com.example.mapper.AdminMapper;
@@ -27,11 +27,10 @@ public class AdminService {
     public void add(Admin admin) {
         Admin dbAdmin = adminMapper.selectByUsername(admin.getUsername());
         if (ObjectUtil.isNotNull(dbAdmin)) {
-            throw new CustomException("用户不存在");
+            throw new CustomException("已存在此账号");
         }
-        if (ObjectUtil.isEmpty(admin.getPassword())) {
-            admin.setPassword("admin");
-        }
+        admin.setPassword(Passwords.encode(admin.getPassword()));
+        admin.setId(null);
         if (ObjectUtil.isEmpty(admin.getName())) {
             admin.setName(admin.getUsername());
         }
@@ -74,35 +73,6 @@ public class AdminService {
         PageHelper.startPage(pageNum, pageSize);
         List<Admin> list = adminMapper.selectAll(admin);
         return PageInfo.of(list);
-    }
-
-    /**
-     * 登录
-     */
-    public Account login(Account account) {
-        Account dbAdmin = adminMapper.selectByUsername(account.getUsername());
-        if (ObjectUtil.isNull(dbAdmin)) {
-            throw new CustomException("用户不存在");
-        }
-        if (!account.getPassword().equals(dbAdmin.getPassword())) {
-            throw new CustomException("账号或密码错误");
-        }
-        return dbAdmin;
-    }
-
-    /**
-     * 修改密码
-     */
-    public void updatePassword(Account account) {
-        Admin dbAdmin = adminMapper.selectByUsername(account.getUsername());
-        if (ObjectUtil.isNull(dbAdmin)) {
-            throw new CustomException("用户不存在");
-        }
-        if (!account.getPassword().equals(dbAdmin.getPassword())) {
-            throw new CustomException("原密码错误");
-        }
-        dbAdmin.setPassword(account.getNewPassword());
-        adminMapper.updateById(dbAdmin);
     }
 
 }
