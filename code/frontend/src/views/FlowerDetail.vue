@@ -61,6 +61,10 @@ function book() {
   router.push({ name: 'place-order', query: { flowerId: flower.value.id } })
 }
 
+function backToSearch() {
+  router.push({ name: 'flower-search', query: route.query })
+}
+
 watch(() => route.params.id, () => {
   if (route.name === 'flower-detail') load()
 }, { immediate: true })
@@ -68,13 +72,14 @@ onBeforeUnmount(() => pending?.abort())
 </script>
 
 <template>
-  <div class="storefront">
+  <div class="page">
     <section v-loading="loading" class="card detail-card">
-      <div class="toolbar">
-        <h2>花束详情</h2>
-        <el-button link type="primary" @click="router.push({ name: 'flower-search', query: route.query })">
-          返回检索结果
-        </el-button>
+      <div class="panel-head">
+        <div>
+          <h2>花束详情</h2>
+          <p class="sub">确认花语、价格与库存后即可预订</p>
+        </div>
+        <el-button plain @click="backToSearch">返回检索</el-button>
       </div>
 
       <el-alert v-if="errorMessage" type="error" :closable="false" show-icon>
@@ -84,22 +89,25 @@ onBeforeUnmount(() => pending?.abort())
       <div v-else-if="flower" class="detail-body">
         <div class="cover">
           <img v-if="flower.image" :src="flower.image" :alt="flower.name">
-          <div v-else class="no-image">暂无图片</div>
+          <span v-else class="no-image">暂无图片</span>
         </div>
+
         <div class="info">
           <div class="title-row">
             <h3>{{ flower.name }}</h3>
-            <el-tag :type="statusTag.type" effect="light">{{ statusTag.text }}</el-tag>
+            <el-tag :type="statusTag.type" effect="light" round>{{ statusTag.text }}</el-tag>
           </div>
-          <el-descriptions :column="1" border size="default">
+
+          <div class="price-row">
+            <span class="price">¥{{ Number(flower.price).toFixed(2) }}<em>/束</em></span>
+            <span class="stock">剩余 {{ flower.stock }} 束</span>
+          </div>
+
+          <el-descriptions :column="2" border>
             <el-descriptions-item label="花语">{{ flower.meaning || '未填写' }}</el-descriptions-item>
             <el-descriptions-item label="适用场景">{{ flower.occasion || '未填写' }}</el-descriptions-item>
-            <el-descriptions-item label="单价">
-              <span class="price">¥{{ Number(flower.price).toFixed(2) }} / 束</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="剩余量">{{ flower.stock }} 束</el-descriptions-item>
             <el-descriptions-item label="商家">{{ flower.merchantName || '暂未提供' }}</el-descriptions-item>
-            <el-descriptions-item label="最早可送达日期">{{ flower.earliestDeliveryDate || '待确认' }}</el-descriptions-item>
+            <el-descriptions-item label="最早可送达">{{ flower.earliestDeliveryDate || '待确认' }}</el-descriptions-item>
           </el-descriptions>
 
           <el-alert v-if="flower.status === 'SOLD_OUT'" title="该花束已售罄" type="warning" :closable="false" show-icon />
@@ -109,71 +117,92 @@ onBeforeUnmount(() => pending?.abort())
 
           <div class="action-row">
             <el-button type="primary" size="large" :disabled="!bookingAvailable" @click="book">立即预订</el-button>
-            <span class="hint">下单后可在“我的订单”查看订单号与状态。</span>
-          </div>
-
-          <div class="notice">
-            <h4>预订说明</h4>
-            <ul>
-              <li>数量按束计，单笔订单 1—99 束；提交后库存按所选数量扣减。</li>
-              <li>送达日期需晚于今天；具体可订窗口以组内统一规则（Q-03）为准，未配置时显示“待确认”。</li>
-              <li>同一请求键重复提交只生成一单；取消时限与回补规则见 UC-04。</li>
-            </ul>
+            <span class="hint">下单后可在「我的订单」查看状态</span>
           </div>
         </div>
       </div>
+    </section>
+
+    <section v-if="flower && !errorMessage" class="card notice-card">
+      <h4>预订说明</h4>
+      <ul>
+        <li>单笔订单可订 1—99 束，下单后库存按所选数量扣减。</li>
+        <li>送达日期需晚于今天，具体可选范围以日期选择器为准。</li>
+        <li>售罄或下架的花束不会出现在检索结果中。</li>
+        <li>同一请求重复提交只会生成一笔订单；取消后库存会在该笔订单内回补一次。</li>
+      </ul>
     </section>
   </div>
 </template>
 
 <style scoped>
-.storefront {
-  max-width: 960px;
+.page {
+  max-width: 1120px;
   margin: 0 auto;
   width: 100%;
+  display: grid;
+  gap: 16px;
 }
 
-.toolbar {
+.detail-card,
+.notice-card {
+  padding: 16px 18px;
+}
+
+.panel-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
-.toolbar h2 {
+.panel-head h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
 }
 
+.sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #909399;
+}
+
 .detail-body {
   display: grid;
-  grid-template-columns: minmax(240px, 400px) minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.cover {
+  aspect-ratio: 4 / 3;
+  max-height: 320px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--el-color-primary-light-9, #e0edfd);
 }
 
 .cover img,
 .no-image {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 360px;
+  height: 100%;
   object-fit: cover;
-  border-radius: 5px;
 }
 
 .no-image {
   display: grid;
   place-items: center;
-  background: var(--el-color-primary-light-9, #e0edfd);
   color: var(--el-text-color-secondary, #909399);
+  font-size: 13px;
 }
 
 .info {
   display: grid;
   gap: 14px;
+  min-width: 0;
 }
 
 .title-row {
@@ -184,12 +213,33 @@ onBeforeUnmount(() => pending?.abort())
 
 .title-row h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
 }
 
 .price {
   color: var(--el-color-primary, #1967e3);
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.price em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 400;
+  color: #909399;
+  margin-left: 2px;
+}
+
+.stock {
+  font-size: 13px;
+  color: #909399;
 }
 
 .action-row {
@@ -197,34 +247,32 @@ onBeforeUnmount(() => pending?.abort())
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  margin-top: 2px;
 }
 
 .hint {
-  color: #909399;
   font-size: 13px;
+  color: #909399;
 }
 
-.notice {
-  background: var(--el-fill-color-light, #f5f7fa);
-  border-radius: 5px;
-  padding: 12px 16px;
+.notice-card h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.notice h4 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  color: #303133;
-}
-
-.notice ul {
+.notice-card ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 28px;
   margin: 0;
   padding-left: 18px;
   color: #606266;
   font-size: 13px;
-  line-height: 1.8;
+  line-height: 1.9;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .detail-body {
     grid-template-columns: 1fr;
   }
