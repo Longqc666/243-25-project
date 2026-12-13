@@ -124,35 +124,41 @@ onMounted(load)
           </dl>
         </aside>
 
-        <el-form label-width="96px" class="order-form" @submit.prevent>
-          <el-form-item label="数量（束）">
-            <el-input-number v-model="form.quantity" :min="1" :max="99" />
-          </el-form-item>
-          <el-form-item label="送达日期">
-            <el-date-picker
-              v-model="form.deliveryDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              placeholder="明天起 30 天内"
-              :disabled-date="(d) => d.getTime() <= Date.now() - 86400000" />
-          </el-form-item>
-          <el-form-item label="履约方式">
-            <el-radio-group v-model="form.fulfillmentType">
-              <el-radio value="SELF_PICKUP">自提</el-radio>
-              <el-radio value="DELIVERY">配送</el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="合计">
-            <strong class="price">¥{{ (Number(flower.price) * Number(form.quantity || 0)).toFixed(2) }}</strong>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="submitting" @click="submit">提交预订</el-button>
-            <el-button @click="router.back()">返回</el-button>
-          </el-form-item>
-        </el-form>
-      </div>
+        <div class="form-column">
+          <el-form label-width="96px" class="order-form" @submit.prevent>
+            <el-form-item label="数量（束）">
+              <el-input-number v-model="form.quantity" :min="1" :max="99" controls-position="right" />
+            </el-form-item>
+            <el-form-item label="送达日期">
+              <el-date-picker
+                v-model="form.deliveryDate"
+                type="date"
+                style="width: 220px"
+                value-format="YYYY-MM-DD"
+                placeholder="明天起 30 天内"
+                :disabled-date="(d) => d.getTime() <= Date.now() - 86400000" />
+            </el-form-item>
+            <el-form-item label="履约方式">
+              <el-radio-group v-model="form.fulfillmentType">
+                <el-radio label="SELF_PICKUP">自提</el-radio>
+                <el-radio label="DELIVERY">配送</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-form>
 
-      <p class="tip">提交后可在“我的订单”查看订单号与状态；同一请求重复提交只会生成一单。</p>
+          <div class="form-footer">
+            <div class="total-row">
+              <span>合计</span>
+              <strong class="total">¥{{ (Number(flower.price) * Number(form.quantity || 0)).toFixed(2) }}</strong>
+            </div>
+            <div class="footer-actions">
+              <el-button @click="router.back()">返回</el-button>
+              <el-button type="primary" :loading="submitting" @click="submit">提交预订</el-button>
+            </div>
+          </div>
+          <p class="tip">提交后可在“我的订单”查看订单号与状态；同一请求重复提交只会生成一单。</p>
+        </div>
+      </div>
     </section>
   </div>
 </template>
@@ -161,6 +167,7 @@ onMounted(load)
 .storefront {
   max-width: 960px;
   margin: 0 auto;
+  width: 100%;
 }
 
 .toolbar {
@@ -179,7 +186,7 @@ onMounted(load)
 
 .order-body {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -217,8 +224,42 @@ onMounted(load)
   font-weight: 600;
 }
 
+.total {
+  font-size: 20px;
+  color: var(--el-color-primary, #1967e3);
+}
+
 .order-form {
   padding-top: 4px;
+  max-width: 520px;
+}
+
+.form-column {
+  min-width: 0;
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 520px;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+
+.total-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #606266;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .tip {
