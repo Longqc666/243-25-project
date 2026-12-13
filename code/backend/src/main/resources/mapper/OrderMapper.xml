@@ -1,26 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.mapper.OrderMapper">
 
+    <!-- 与 database/schema.sql + migration_v2.sql 对齐：订单表的顾客列是 customerId（驼峰） -->
     <sql id="orderColumns">
-        id, order_no AS orderNo, customer_id AS customerId, status,
+        id, order_no AS orderNo, customerId, status,
         total_amount AS totalAmount, delivery_date AS deliveryDate,
         fulfillment_type AS fulfillmentType, idempotency_key AS idempotencyKey,
         created_at AS createdAt, cancelled_at AS cancelledAt
     </sql>
 
+    <!-- order_item 表没有 created_at 列，实体里的字段仅用于兼容，不落库 -->
     <sql id="itemColumns">
         id, order_id AS orderId, flower_id AS flowerId,
         flower_name_snapshot AS flowerNameSnapshot,
         unit_price_snapshot AS unitPriceSnapshot,
-        quantity, amount, created_at AS createdAt
+        quantity, amount
     </sql>
 
     <select id="selectByCustomerAndKey" resultType="com.example.entity.Order">
         SELECT <include refid="orderColumns"/>
         FROM orders
-        WHERE customer_id = #{customerId} AND idempotency_key = #{idempotencyKey}
+        WHERE customerId = #{customerId} AND idempotency_key = #{idempotencyKey}
         LIMIT 1
     </select>
 
@@ -34,8 +36,7 @@
     <update id="deductStock">
         UPDATE flower
         SET stock = stock - #{quantity},
-            version = version + 1,
-            updated_at = NOW()
+            version = version + 1
         WHERE id = #{flowerId}
           AND status = 'ON_SHELF'
           AND stock &gt;= #{quantity}
@@ -43,7 +44,7 @@
     </update>
 
     <insert id="insertOrder" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO orders (order_no, customer_id, status, total_amount, delivery_date,
+        INSERT INTO orders (order_no, customerId, status, total_amount, delivery_date,
                             fulfillment_type, idempotency_key, created_at)
         VALUES (#{orderNo}, #{customerId}, #{status}, #{totalAmount}, #{deliveryDate},
                 #{fulfillmentType}, #{idempotencyKey}, #{createdAt})
@@ -51,14 +52,17 @@
 
     <insert id="insertItem" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO order_item (order_id, flower_id, flower_name_snapshot,
-                                unit_price_snapshot, quantity, amount, created_at)
+                                unit_price_snapshot, quantity, amount)
         VALUES (#{orderId}, #{flowerId}, #{flowerNameSnapshot},
-                #{unitPriceSnapshot}, #{quantity}, #{amount}, #{createdAt})
+                #{unitPriceSnapshot}, #{quantity}, #{amount})
     </insert>
 
+    <!-- stock_change 的 change_type / before_qty / after_qty / operator_id 都是 NOT NULL -->
     <insert id="insertStockChange" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO stock_change (flower_id, order_id, delta, reason, created_at)
-        VALUES (#{flowerId}, #{orderId}, #{delta}, #{reason}, #{createdAt})
+        INSERT INTO stock_change (flower_id, order_id, change_type, delta,
+                                  before_qty, after_qty, operator_id, reason, created_at)
+        VALUES (#{flowerId}, #{orderId}, #{changeType}, #{delta},
+                #{beforeQty}, #{afterQty}, #{operatorId}, #{reason}, #{createdAt})
     </insert>
 
     <select id="selectById" resultType="com.example.entity.Order">
@@ -70,7 +74,7 @@
     <select id="selectByCustomer" resultType="com.example.entity.Order">
         SELECT <include refid="orderColumns"/>
         FROM orders
-        WHERE customer_id = #{customerId}
+        WHERE customerId = #{customerId}
         <if test="status != null and status != ''">
             AND status = #{status}
         </if>
