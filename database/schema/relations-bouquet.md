@@ -4,6 +4,8 @@
 
 ![花束域表间关系子图](images/bouquet-relations.png)
 
+这张图记录实验二的逻辑表设计。当前运行库沿用 `flower` 和 `employee`，商家外键为 `flower.merchant_id → employee.id`。分类和图片分别保存在 `flower.category`、`flower.image`。查实际建表字段时参照 [基线 DDL](../schema.sql)和 [v2 迁移](../migration_v2.sql)。
+
 图中U为UNSIGNED的排版缩写，实际类型仍为BIGINT UNSIGNED；PK/FK/UK分别标记主键、外键和唯一键。连线从被引用主键接到相应外键行，跨域表只摘录接口字段。
 
 [SVG](images/bouquet-relations.svg)。依据：[本域字典](bouquet.md)、[用户字典](user.md)、[订单字典](order.md)、[流水字典](order-status.md)。图中BIGINT UNSIGNED是本版主外键类型；Mermaid用bigint_unsigned避免空格。灰色为相邻域表。流水v0.3主外键已经同步UNSIGNED；version非外键，本轮按F-01建议采用UNSIGNED。

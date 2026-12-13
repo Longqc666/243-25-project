@@ -3,6 +3,7 @@
 > 2026-12-12 · 汇总：庞延新（C）｜[Issue #18](https://github.com/Longqc666/243-25-project/issues/18)｜[庞华杰（A）终审意见](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7606523109)
 > 顺序图按 B 的 [v0.3](sequence/place-order.md)（[3601667](https://github.com/Longqc666/243-25-project/commit/3601667bd05a8b91f315ff81e4b641b4daec6ec1)、[9be6077](https://github.com/Longqc666/243-25-project/commit/9be60775981321852c30af6a782c259219a9e543)、[e36722c](https://github.com/Longqc666/243-25-project/commit/e36722c2aea2e3cd626da09c09fe4c98cb1e629d)），对应协作图 v0.3 的 M1–M15 + M4′；状态图 v0.1、活动图 v0.2（[425ecb3](https://github.com/Longqc666/243-25-project/commit/425ecb34334199e1e0bc3feecdf0c035b206a418)、[a4f2ba2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827)）。
 > A 已确认 S3、S4、S5、S6 通过。S1、S2（含 S2d）待 B 最终核对。全部为设计推演，未运行程序。
+> 2026-12-13 的 [顺序图 v0.4](sequence/place-order.md)和[协作图 v0.4](collaboration/place-order-collaboration.md)保留了 M1–M15 与 M4′，走查引用继续有效。
 
 ## 1 核对口径
 

@@ -23,7 +23,7 @@
 
 - 当前剩余量仅保存在`bouquet.stock_qty`。不另外复制`bouquet_stock`；这与D-05及相邻流水接口一致，整体事务细节待共同复核。
 - 一条花束一个分类；颜色和档期各一个可选值。若确认多选，再增加选项与关联实体，不使用逗号拼接多个值。
-- 上新排序暂采用创建时间；同值按花束标识升序。创建时间与最近更新时间分别保存，不因编辑改变默认上新时间。若小组将上新解释为上架时间，应同步FR-03及图表。
+- 实验二 v0.3 曾以创建时间作为候选口径。当前 FR-03 实现按最近上架时间 `flower.listed_at` 降序，同值按花束 ID 升序。见 [检索 Mapper](../../code/backend/src/main/resources/mapper/FlowerQueryMapper.xml)。
 - 按总体ER的R3，`bouquet.seller_id → user.id`；发布者须具商家角色，权限由应用校验。seller_profile以user_id为共享主键，仅通过user.id读取店铺资料，不假设它有独立id列。主外键采用D-01的BIGINT UNSIGNED。
 - 本域不新增日期窗口算法；最早可送达日期与UC-03共用规则，Q-03继续跟进。
 
