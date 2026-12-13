@@ -20,6 +20,12 @@ public class Order {
     /** 下单顾客，取自登录态，不接受前端传入 */
     private Integer customerId;
 
+    /** 列表展示用：花束名称（来自 order_item 快照，非 orders 表字段） */
+    private String flowerName;
+
+    /** 列表展示用：数量（来自 order_item，非 orders 表字段） */
+    private Integer quantity;
+
     /** 订单状态：VALID / CANCELLED / COMPLETED（COMPLETED 本期仅占位） */
     private String status;
 
@@ -63,6 +69,22 @@ public class Order {
 
     public void setCustomerId(Integer customerId) {
         this.customerId = customerId;
+    }
+
+    public String getFlowerName() {
+        return flowerName;
+    }
+
+    public void setFlowerName(String flowerName) {
+        this.flowerName = flowerName;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
     }
 
     public String getStatus() {

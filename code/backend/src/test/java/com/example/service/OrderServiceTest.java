@@ -155,4 +155,102 @@ class OrderServiceTest {
         assertThrows(CustomException.class, () -> orderService.detail(10, 7));
         verify(orderMapper, never()).selectItems(anyInt());
     }
+
+    @Test
+    void cancel_success_releasesStockWritesChangeAndLog() {
+        Order valid = order(7, 10, "VALID");
+        Order cancelled = order(7, 10, "CANCELLED");
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
+        when(orderMapper.selectById(7)).thenReturn(valid, cancelled);
+        when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(1);
+
+        OrderItem item = new OrderItem();
+        item.setFlowerId(1);
+        item.setQuantity(2);
+        when(orderMapper.selectItems(7)).thenReturn(java.util.List.of(item));
+
+        FlowerSnapshot stock = new FlowerSnapshot();
+        stock.setId(1);
+        stock.setStock(3);
+        stock.setVersion(1);
+        when(orderMapper.selectFlower(1)).thenReturn(stock);
+        when(orderMapper.releaseStock(1, 2)).thenReturn(1);
+
+        Order result = orderService.cancelOrder(7, 10, "CK-1");
+
+        assertEquals("CANCELLED", result.getStatus());
+        verify(orderMapper).releaseStock(1, 2);
+
+        ArgumentCaptor<StockChange> change = ArgumentCaptor.forClass(StockChange.class);
+        verify(orderMapper).insertStockChange(change.capture());
+        assertEquals("RELEASE", change.getValue().getChangeType());
+        assertEquals(2, change.getValue().getDelta());
+        assertEquals(3, change.getValue().getBeforeQty());
+        assertEquals(5, change.getValue().getAfterQty());
+        assertEquals(10, change.getValue().getOperatorId());
+        assertEquals("CANCEL_ORDER", change.getValue().getReason());
+
+        verify(orderMapper).insertStatusLog(eq(7), eq("VALID"), eq("CANCELLED"), eq(10), any());
+    }
+
+    @Test
+    void cancel_sameCancelKey_returnsExistingWithoutReleasingAgain() {
+        Order cancelled = order(7, 10, "CANCELLED");
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(cancelled);
+
+        Order result = orderService.cancelOrder(7, 10, "CK-1");
+
+        assertEquals("CANCELLED", result.getStatus());
+        verify(orderMapper, never()).cancel(anyInt(), anyInt(), anyString(), any());
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    @Test
+    void cancel_otherCustomersOrder_isRejected() {
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
+        when(orderMapper.selectById(7)).thenReturn(order(7, 9, "VALID"));
+
+        CustomException error = assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
+
+        assertEquals("403", error.getCode());
+        verify(orderMapper, never()).cancel(anyInt(), anyInt(), anyString(), any());
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    @Test
+    void cancel_alreadyCancelledWithNewKey_isRejected() {
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-2")).thenReturn(null);
+        when(orderMapper.selectById(7)).thenReturn(order(7, 10, "CANCELLED"));
+
+        CustomException error = assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-2"));
+
+        assertEquals("409", error.getCode());
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    @Test
+    void cancel_conditionalUpdateMissed_rejectsWithoutRelease() {
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
+        when(orderMapper.selectById(7)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(0);
+
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
+
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+        verify(orderMapper, never()).insertStatusLog(anyInt(), anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void cancel_blankKey_isRejectedBeforeQuery() {
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "  "));
+        verify(orderMapper, never()).selectByCustomerAndCancelKey(anyInt(), anyString());
+    }
+
+    private Order order(int id, int customerId, String status) {
+        Order order = new Order();
+        order.setId(id);
+        order.setCustomerId(customerId);
+        order.setStatus(status);
+        return order;
+    }
 }

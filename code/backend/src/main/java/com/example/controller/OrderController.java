@@ -51,4 +51,14 @@ public class OrderController {
                          @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user) {
         return Result.success(orderService.detail(user.id(), id));
     }
+
+    /** 取消本人有效订单；同一取消键重复提交返回首次结果。 */
+    @PostMapping("/{id}/cancel")
+    public Result cancel(@PathVariable Integer id,
+                         @RequestBody CancelRequest request,
+                         @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user) {
+        return Result.success(orderService.cancelOrder(id, user.id(), request.cancelIdempotencyKey()));
+    }
+
+    record CancelRequest(String cancelIdempotencyKey) {}
 }

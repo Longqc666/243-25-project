@@ -26,6 +26,13 @@
         LIMIT 1
     </select>
 
+    <select id="selectByCustomerAndCancelKey" resultType="com.example.entity.Order">
+        SELECT <include refid="orderColumns"/>
+        FROM orders
+        WHERE customerId = #{customerId} AND cancel_idempotency_key = #{cancelIdempotencyKey}
+        LIMIT 1
+    </select>
+
     <select id="selectFlower" resultType="com.example.dto.FlowerSnapshot">
         SELECT id, name, price, stock, status, version
         FROM flower
@@ -72,14 +79,41 @@
     </select>
 
     <select id="selectByCustomer" resultType="com.example.entity.Order">
-        SELECT <include refid="orderColumns"/>
-        FROM orders
-        WHERE customerId = #{customerId}
+        SELECT o.id, o.order_no AS orderNo, o.customerId, o.status,
+               o.total_amount AS totalAmount, o.delivery_date AS deliveryDate,
+               o.fulfillment_type AS fulfillmentType, o.idempotency_key AS idempotencyKey,
+               o.created_at AS createdAt, o.cancelled_at AS cancelledAt,
+               i.flower_name_snapshot AS flowerName, i.quantity AS quantity
+        FROM orders o
+        LEFT JOIN order_item i ON i.order_id = o.id
+        WHERE o.customerId = #{customerId}
         <if test="status != null and status != ''">
-            AND status = #{status}
+            AND o.status = #{status}
         </if>
-        ORDER BY created_at DESC, id DESC
+        ORDER BY o.created_at DESC, o.id DESC
     </select>
+
+    <update id="cancel">
+        UPDATE orders
+        SET status = 'CANCELLED',
+            cancelled_at = #{cancelledAt},
+            cancel_idempotency_key = #{cancelIdempotencyKey}
+        WHERE id = #{id}
+          AND customerId = #{customerId}
+          AND status = 'VALID'
+    </update>
+
+    <update id="releaseStock">
+        UPDATE flower
+        SET stock = stock + #{quantity},
+            version = version + 1
+        WHERE id = #{flowerId}
+    </update>
+
+    <insert id="insertStatusLog">
+        INSERT INTO order_status_log (order_id, from_status, to_status, operator_id, created_at)
+        VALUES (#{orderId}, #{fromStatus}, #{toStatus}, #{operatorId}, #{createdAt})
+    </insert>
 
     <select id="selectItems" resultType="com.example.entity.OrderItem">
         SELECT <include refid="itemColumns"/>
