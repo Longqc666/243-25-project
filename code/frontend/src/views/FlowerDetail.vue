@@ -107,7 +107,19 @@ onBeforeUnmount(() => pending?.abort())
             :closable="false" show-icon />
           <el-alert v-else-if="!bookingAvailable" title="预订入口暂未开放。" type="info" :closable="false" show-icon />
 
-          <el-button type="primary" size="large" :disabled="!bookingAvailable" @click="book">立即预订</el-button>
+          <div class="action-row">
+            <el-button type="primary" size="large" :disabled="!bookingAvailable" @click="book">立即预订</el-button>
+            <span class="hint">下单后可在“我的订单”查看订单号与状态。</span>
+          </div>
+
+          <div class="notice">
+            <h4>预订说明</h4>
+            <ul>
+              <li>数量按束计，单笔订单 1—99 束；提交后库存按所选数量扣减。</li>
+              <li>送达日期需晚于今天；具体可订窗口以组内统一规则（Q-03）为准，未配置时显示“待确认”。</li>
+              <li>同一请求键重复提交只生成一单；取消时限与回补规则见 UC-04。</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -118,6 +130,7 @@ onBeforeUnmount(() => pending?.abort())
 .storefront {
   max-width: 960px;
   margin: 0 auto;
+  width: 100%;
 }
 
 .toolbar {
@@ -136,7 +149,7 @@ onBeforeUnmount(() => pending?.abort())
 
 .detail-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(240px, 400px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -179,8 +192,36 @@ onBeforeUnmount(() => pending?.abort())
   font-weight: 600;
 }
 
-.info > .el-button {
-  justify-self: start;
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hint {
+  color: #909399;
+  font-size: 13px;
+}
+
+.notice {
+  background: var(--el-fill-color-light, #f5f7fa);
+  border-radius: 5px;
+  padding: 12px 16px;
+}
+
+.notice h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #303133;
+}
+
+.notice ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #606266;
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 @media (max-width: 640px) {
