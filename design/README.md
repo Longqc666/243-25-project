@@ -3,6 +3,7 @@
 > 鲜花预订与交易平台 · 第 25 组 · 组长：庞华杰
 > 版本：v1.0（2026-12-11）　依据：实验三指导书 v1.7（2026-11-23）、实验报告三模板、实验三答辩与提交记录
 > 状态：v1.0 为合并基线——A 类图 v0.2、B 顺序图 v0.3、C 协作图 v0.3、D 状态图 v0.1 / 活动图 v0.2；各图仍以自身说明头的版本为准，本文件负责统一命名、接口契约与合并记录。
+> 图版修订（2026-12-13）：[顺序图 v0.4](sequence/place-order.md)与[协作图 v0.4](collaboration/place-order-collaboration.md)沿用合并基线的消息编号，两张新版图待复核。
 > 输入基线：[需求简表](../requirements/requirements.md)、[用例对应与个人负责部分](../requirements/use-cases.md)、[数据库设计](../database/README.md)。引用具体图表时写清 main 上的提交 SHA。
 
 ## 一、设计范围与输入
