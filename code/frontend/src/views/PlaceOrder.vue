@@ -98,58 +98,138 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="place">
-    <h1>预订下单</h1>
-    <p v-if="loading">正在读取花束信息…</p>
-    <div v-else-if="loadError" role="alert">
-      <p>{{ loadError }}</p>
-      <el-button @click="load">重试</el-button>
-    </div>
-    <article v-else-if="flower">
-      <section class="summary">
-        <h2>{{ flower.name }}</h2>
-        <p>单价：¥{{ Number(flower.price).toFixed(2) }} / 束</p>
-        <p>剩余量：{{ flower.stock }} 束</p>
-        <p>商家：{{ flower.merchantName || '暂未提供' }}</p>
-      </section>
-      <el-form label-width="96px" @submit.prevent>
-        <el-form-item label="数量（束）">
-          <el-input-number v-model="form.quantity" :min="1" :max="99" />
-        </el-form-item>
-        <el-form-item label="送达日期">
-          <el-date-picker
-            v-model="form.deliveryDate"
-            type="date"
-            value-format="YYYY-MM-DD"
-            placeholder="明天起 30 天内"
-            :disabled-date="(d) => d.getTime() <= Date.now() - 86400000" />
-        </el-form-item>
-        <el-form-item label="履约方式">
-          <el-radio-group v-model="form.fulfillmentType">
-            <el-radio value="SELF_PICKUP">自提</el-radio>
-            <el-radio value="DELIVERY">配送</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="合计">
-          <strong>¥{{ (Number(flower.price) * Number(form.quantity || 0)).toFixed(2) }}</strong>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" :loading="submitting" @click="submit">提交预订</el-button>
-          <el-button @click="router.back()">返回</el-button>
-        </el-form-item>
-      </el-form>
+  <div class="storefront">
+    <section v-loading="loading" class="card order-card">
+      <div class="toolbar">
+        <h2>预订下单</h2>
+        <el-button link type="primary" @click="router.back()">返回</el-button>
+      </div>
+
+      <el-alert v-if="loadError" type="error" :closable="false" show-icon>
+        <span>{{ loadError }}　<el-button size="small" @click="load">重试</el-button></span>
+      </el-alert>
+
+      <div v-else-if="flower" class="order-body">
+        <aside class="summary">
+          <h3>{{ flower.name }}</h3>
+          <dl>
+            <dt>单价</dt>
+            <dd class="price">¥{{ Number(flower.price).toFixed(2) }} / 束</dd>
+            <dt>剩余量</dt>
+            <dd>{{ flower.stock }} 束</dd>
+            <dt>商家</dt>
+            <dd>{{ flower.merchantName || '暂未提供' }}</dd>
+            <dt>最早可送达</dt>
+            <dd>{{ flower.earliestDeliveryDate || '待确认' }}</dd>
+          </dl>
+        </aside>
+
+        <el-form label-width="96px" class="order-form" @submit.prevent>
+          <el-form-item label="数量（束）">
+            <el-input-number v-model="form.quantity" :min="1" :max="99" />
+          </el-form-item>
+          <el-form-item label="送达日期">
+            <el-date-picker
+              v-model="form.deliveryDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="明天起 30 天内"
+              :disabled-date="(d) => d.getTime() <= Date.now() - 86400000" />
+          </el-form-item>
+          <el-form-item label="履约方式">
+            <el-radio-group v-model="form.fulfillmentType">
+              <el-radio value="SELF_PICKUP">自提</el-radio>
+              <el-radio value="DELIVERY">配送</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="合计">
+            <strong class="price">¥{{ (Number(flower.price) * Number(form.quantity || 0)).toFixed(2) }}</strong>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="submitting" @click="submit">提交预订</el-button>
+            <el-button @click="router.back()">返回</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
       <p class="tip">提交后可在“我的订单”查看订单号与状态；同一请求重复提交只会生成一单。</p>
-    </article>
-  </main>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.place { max-width: 880px; margin: 0 auto; padding: 28px 20px; color: #24352d; }
-.place h1 { font-size: 26px; margin-bottom: 18px; }
-article { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-.summary { background: #f3f8f4; border-radius: 8px; padding: 18px 20px; }
-.summary h2 { margin: 0 0 12px; font-size: 20px; }
-.summary p { margin: 6px 0; color: #40544a; }
-.tip { grid-column: 1 / -1; color: #6b7d72; font-size: 13px; }
-@media (max-width: 640px) { article { grid-template-columns: 1fr; } }
+.storefront {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.toolbar h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.order-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.summary {
+  background: var(--el-fill-color-light, #f5f7fa);
+  border-radius: 5px;
+  padding: 16px 18px;
+}
+
+.summary h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.summary dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.summary dt {
+  color: #909399;
+  font-size: 14px;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.price {
+  color: var(--el-color-primary, #1967e3);
+  font-weight: 600;
+}
+
+.order-form {
+  padding-top: 4px;
+}
+
+.tip {
+  margin: 14px 0 0;
+  color: #909399;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .order-body {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

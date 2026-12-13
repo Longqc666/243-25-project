@@ -22,10 +22,10 @@ const router = createRouter({
         { path: 'orders', component: () => import('@/views/manager/Orders.vue')},
         { path: 'flowers', name: 'flower-search', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/Search.vue') },
         { path: 'flowers/:id', name: 'flower-detail', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/FlowerDetail.vue') },
+        { path: 'place-order', name: 'place-order', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/PlaceOrder.vue') },
         { path: 'my-orders', name: 'my-orders', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/MyOrders.vue')},
       ]
     },
-    { path: '/place-order', name: 'place-order', meta: { requiresAuth: true, roles: ['CUSTOMER'] }, component: () => import('@/views/PlaceOrder.vue') },
     { path: '/login', component: () => import('@/views/Login.vue')},
     { path: '/register', redirect: '/login' },
   ]
