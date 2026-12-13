@@ -25,23 +25,26 @@
             <el-icon><HomeFilled /></el-icon>
             <span>系统首页</span>
           </el-menu-item>
+          <!-- 商店：商家管理自己的花束/订单；顾客选购；管理员只读查看全部 -->
           <el-sub-menu index="2">
             <template #title>
               <el-icon><Shop /></el-icon>
               <span>商  店</span>
             </template>
-            <el-menu-item v-if="data.user.role !== 'CUSTOMER'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束管理</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'EMPLOYEE'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束管理</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'ADMIN'" index="/flower"><el-icon><ShoppingCart /></el-icon><span>花束信息</span></el-menu-item>
             <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/flowers"><el-icon><ShoppingCart /></el-icon><span>选购花束</span></el-menu-item>
             <el-menu-item v-if="data.user.role === 'CUSTOMER'" index="/my-orders"><el-icon><Tickets /></el-icon><span>我的订单</span></el-menu-item>
-            <el-menu-item v-else index="/orders"><el-icon><Tickets /></el-icon><span>{{ data.user.role === 'EMPLOYEE' ? '本店订单' : '全部订单' }}</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'EMPLOYEE'" index="/orders"><el-icon><Tickets /></el-icon><span>本店订单</span></el-menu-item>
+            <el-menu-item v-if="data.user.role === 'ADMIN'" index="/orders"><el-icon><Tickets /></el-icon><span>全部订单</span></el-menu-item>
           </el-sub-menu>
+          <!-- 管理员只维护商家与用户信息，不介入花束与订单 -->
           <el-sub-menu v-if="data.user.role === 'ADMIN'" index="3">
             <template #title>
               <el-icon><Avatar /></el-icon>
               <span>用户管理</span>
             </template>
-            <el-menu-item index="/admin"><el-icon><User /></el-icon><span>管理员信息</span></el-menu-item>
-            <el-menu-item index="/employee"><el-icon><User /></el-icon><span>员工信息</span></el-menu-item>
+            <el-menu-item index="/employee"><el-icon><User /></el-icon><span>商家信息</span></el-menu-item>
             <el-menu-item index="/customer"><el-icon><User /></el-icon><span>顾客信息</span></el-menu-item>
           </el-sub-menu>
           <el-menu-item v-if="data.user.role === 'ADMIN'" index="/person"><el-icon><User /></el-icon><span>个人资料</span></el-menu-item>

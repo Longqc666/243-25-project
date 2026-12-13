@@ -1,7 +1,6 @@
 package com.example.service;
 
 import com.example.entity.Flower;
-import com.example.entity.FlowerCatalogEntry;
 import com.example.entity.FlowerSearchCriteria;
 import com.example.entity.FlowerStatus;
 import com.example.mapper.FlowerQueryMapper;
@@ -54,7 +53,7 @@ public class FlowerQueryService {
     public record Detail(int id, String status, boolean bookable, String name, String image, String meaning,
                          String occasion, BigDecimal price, Integer stock, String merchantName,
                          LocalDate earliestDeliveryDate) {
-        private static Detail from(FlowerCatalogEntry flower) {
+        private static Detail from(Flower flower) {
             if (flower.getStatus() != FlowerStatus.ON_SHELF) {
                 return new Detail(flower.getId(), "OFF_SHELF", false, null, null, null, null,
                         null, null, null, null);

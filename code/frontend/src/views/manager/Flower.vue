@@ -31,6 +31,9 @@
           </template>
         </el-table-column>
         <el-table-column label="花名" prop="name" min-width="130"/>
+        <el-table-column v-if="isAdmin" label="所属商家" min-width="120">
+          <template #default="scope">{{ scope.row.merchantName || '未归属' }}</template>
+        </el-table-column>
         <el-table-column label="花语" prop="meaning" min-width="120" show-overflow-tooltip/>
         <el-table-column label="分类" prop="category" width="90"/>
         <el-table-column label="颜色" prop="color" width="80"/>
@@ -51,8 +54,8 @@
               <el-button v-if="scope.row.status === 'ON_SHELF'" type="warning" link
                          @click="changeShelf(scope.row, false)">下架</el-button>
               <el-button v-else type="success" link @click="changeShelf(scope.row, true)">上架</el-button>
+              <el-button type="danger" link @click="remove(scope.row)">删除</el-button>
             </template>
-            <el-button type="danger" link @click="remove(scope.row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -159,6 +162,7 @@ const data = reactive({
 })
 
 const isEmployee = computed(() => data.user.role === 'EMPLOYEE')
+const isAdmin = computed(() => data.user.role === 'ADMIN')
 
 function readUser() {
   try {
