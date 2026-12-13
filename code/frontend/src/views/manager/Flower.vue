@@ -69,7 +69,7 @@
         <el-form-item label="花束图片" prop="image">
           <div style="display: flex; align-items: flex-end; gap: 12px">
             <el-image v-if="data.form.image" :src="data.form.image" fit="cover" class="cover"/>
-            <el-upload :action="uploadUrl" :show-file-list="false" accept="image/jpeg,image/png"
+            <el-upload :action="uploadUrl" :headers="uploadHeaders" :show-file-list="false" accept="image/jpeg,image/png"
                        :before-upload="beforeUpload" :on-success="handleImgSuccess" :on-error="handleImgError">
               <el-button type="primary">{{ data.form.image ? '重新上传' : '上传图片' }}</el-button>
             </el-upload>
@@ -125,10 +125,13 @@
 
 <script setup>
 import request from "@/utils/request";
+import { authorizationHeaders } from "@/utils/session";
 import {computed, reactive, ref} from "vue";
 import {ElMessage, ElMessageBox} from "element-plus";
 
 const uploadUrl = import.meta.env.VITE_BASE_URL + '/files/upload'
+// 上传接口受登录鉴权保护，el-upload 不走 request.js，需要手动带 Bearer token
+const uploadHeaders = authorizationHeaders()
 const formRef = ref()
 
 const data = reactive({
