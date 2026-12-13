@@ -61,7 +61,7 @@
         </el-menu>
       </div>
 
-      <div style="flex: 1; width: 0; background-color: #f8f8ff; padding: 10px">
+      <div style="flex: 1; width: 0; min-width: 0; background-color: #f8f8ff; padding: 10px">
         <router-view @updateUser="updateUser" />
       </div>
     </div>

@@ -20,12 +20,12 @@ const router = createRouter({
         { path: 'customer', meta: { roles: ['ADMIN'] }, component: () => import('@/views/manager/Customer.vue')},
         { path: 'flower', meta: { roles: ['ADMIN', 'EMPLOYEE'] }, component: () => import('@/views/manager/Flower.vue')},
         { path: 'orders', meta: { roles: ['ADMIN', 'EMPLOYEE'] }, component: () => import('@/views/manager/Orders.vue')},
+        { path: 'flowers', name: 'flower-search', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/Search.vue') },
+        { path: 'flowers/:id', name: 'flower-detail', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/FlowerDetail.vue') },
+        { path: 'place-order', name: 'place-order', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/PlaceOrder.vue') },
         { path: 'my-orders', name: 'my-orders', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/MyOrders.vue')},
       ]
     },
-    { path: '/flowers', name: 'flower-search', meta: { requiresAuth: true, roles: ['CUSTOMER'] }, component: () => import('@/views/Search.vue') },
-    { path: '/flowers/:id', name: 'flower-detail', meta: { requiresAuth: true, roles: ['CUSTOMER'] }, component: () => import('@/views/FlowerDetail.vue') },
-    { path: '/place-order', name: 'place-order', meta: { requiresAuth: true, roles: ['CUSTOMER'] }, component: () => import('@/views/PlaceOrder.vue') },
     { path: '/login', component: () => import('@/views/Login.vue')},
     { path: '/register', redirect: '/login' },
   ]
