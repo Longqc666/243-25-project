@@ -201,11 +201,11 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .page {
-  max-width: 1120px;
-  margin: 0 auto;
   width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 /* 筛选面板 */
@@ -241,8 +241,8 @@ onBeforeUnmount(() => {
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 14px 18px;
   align-items: end;
 }
 
@@ -282,8 +282,8 @@ onBeforeUnmount(() => {
 
 .results {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px;
   padding: 0;
   margin: 0;
   list-style: none;
