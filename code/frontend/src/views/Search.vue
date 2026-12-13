@@ -129,8 +129,14 @@ onBeforeUnmount(() => {
   <div class="storefront">
     <section class="card filters-card">
       <div class="toolbar">
-        <h2>选购花束</h2>
-        <el-button plain @click="navigate({})">重置</el-button>
+        <h2>
+          选购花束
+          <span v-if="!loading && !inputError" class="count">共 {{ total }} 束可预订</span>
+        </h2>
+        <div class="toolbar-actions">
+          <el-button plain @click="navigate({})">重置</el-button>
+          <el-button type="primary" @click="search">检索</el-button>
+        </div>
       </div>
 
       <form class="filters" novalidate @submit.prevent="search">
@@ -148,9 +154,6 @@ onBeforeUnmount(() => {
             <el-option v-for="option in sortOptions" :key="option.value" :label="option.label" :value="option.value" />
           </el-select>
         </label>
-        <div class="actions">
-          <el-button type="primary" native-type="submit">检索</el-button>
-        </div>
       </form>
 
       <el-alert v-if="optionsError" :title="optionsError" type="warning" :closable="false" show-icon>
@@ -188,6 +191,7 @@ onBeforeUnmount(() => {
 .storefront {
   max-width: 1120px;
   margin: 0 auto;
+  width: 100%;
 }
 
 .toolbar {
@@ -202,13 +206,28 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 400;
+  color: #909399;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: 12px;
   margin-bottom: 12px;
+  align-items: end;
 }
 
 label {
@@ -216,11 +235,12 @@ label {
   gap: 6px;
   font-size: 14px;
   color: #606266;
+  min-width: 0;
 }
 
-.actions {
-  display: flex;
-  align-items: flex-end;
+label :deep(.el-select),
+label :deep(.el-input) {
+  width: 100%;
 }
 
 .result-panel {
@@ -229,7 +249,7 @@ label {
 
 .results {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;
   padding: 0;
   margin: 12px 0;
@@ -254,7 +274,7 @@ label {
 .no-image {
   display: block;
   width: 100%;
-  height: 145px;
+  height: 160px;
   object-fit: cover;
 }
 
