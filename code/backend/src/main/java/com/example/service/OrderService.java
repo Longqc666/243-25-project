@@ -11,6 +11,7 @@ import com.example.mapper.OrderMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +36,10 @@ public class OrderService {
     public static final String STATUS_CANCELLED = "CANCELLED";
     public static final String FLOWER_ON_SHELF = "ON_SHELF";
     private static final String CHANGE_PLACE_ORDER = "PLACE_ORDER";
+    private static final String CHANGE_CANCEL_ORDER = "CANCEL_ORDER";
     /** stock_change.change_type 的取值，数据库 CHECK 只允许 RESERVE / RELEASE / ADJUST */
     private static final String CHANGE_TYPE_RESERVE = "RESERVE";
+    private static final String CHANGE_TYPE_RELEASE = "RELEASE";
     private static final DateTimeFormatter ORDER_NO_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     @Resource
@@ -129,8 +132,87 @@ public class OrderService {
         return new OrderDetailVO(order, orderMapper.selectItems(orderId));
     }
 
-    private void validateRequest(PlaceOrderRequest req, Integer customerId) {
+    /**
+     * 取消订单（FR-07 / UC-04）：仅本人、仅有效订单；同一取消键幂等，
+     * 状态更新、库存回补、库存流水与状态日志在同一事务内完成。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Order cancelOrder(Integer orderId, Integer customerId, String cancelIdempotencyKey) {
+        if (orderId == null || orderId < 1) {
+            throw new CustomException("订单编号无效", "400");
+        }
+        String key = cancelIdempotencyKey == null ? null : cancelIdempotencyKey.trim();
+        if (key == null || key.isEmpty() || key.length() > 64) {
+            throw new CustomException("缺少或非法的取消幂等键", "400");
+        }
         if (customerId == null) {
+            throw new CustomException("未登录：缺少顾客身份", "401");
+        }
+
+        // 幂等重放：同一顾客 + 同一取消键，直接返回首次取消结果
+        Order replayed = orderMapper.selectByCustomerAndCancelKey(customerId, key);
+        if (replayed != null) {
+            return replayed;
+        }
+
+        Order order = orderMapper.selectById(orderId);
+        if (order == null || !customerId.equals(order.getCustomerId())) {
+            // 统一提示，不暴露订单是否存在
+            throw new CustomException("订单不存在或无权操作", "403");
+        }
+        if (STATUS_CANCELLED.equals(order.getStatus())) {
+            throw new CustomException("订单已取消", "409");
+        }
+        if (!STATUS_VALID.equals(order.getStatus())) {
+            throw new CustomException("当前状态不可取消", "409");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        int updated;
+        try {
+            updated = orderMapper.cancel(orderId, customerId, key, now);
+        } catch (DuplicateKeyException e) {
+            // 取消键已被另一笔取消占用：按幂等返回首次结果
+            Order byKey = orderMapper.selectByCustomerAndCancelKey(customerId, key);
+            if (byKey != null) {
+                return byKey;
+            }
+            throw new CustomException("取消请求重复，请刷新后重试", "409");
+        }
+        if (updated == 0) {
+            Order byKey = orderMapper.selectByCustomerAndCancelKey(customerId, key);
+            if (byKey != null) {
+                return byKey;
+            }
+            throw new CustomException("订单状态已变化，请刷新后重试", "409");
+        }
+
+        for (OrderItem item : orderMapper.selectItems(orderId)) {
+            FlowerSnapshot flower = orderMapper.selectFlower(item.getFlowerId());
+            if (flower == null) {
+                throw new CustomException("花束不存在，无法回补库存");
+            }
+            int before = flower.getStock() == null ? 0 : flower.getStock();
+            orderMapper.releaseStock(item.getFlowerId(), item.getQuantity());
+
+            StockChange change = new StockChange();
+            change.setFlowerId(item.getFlowerId());
+            change.setOrderId(orderId);
+            change.setChangeType(CHANGE_TYPE_RELEASE);
+            change.setDelta(item.getQuantity());
+            change.setBeforeQty(before);
+            change.setAfterQty(before + item.getQuantity());
+            change.setOperatorId(customerId);
+            change.setReason(CHANGE_CANCEL_ORDER);
+            change.setCreatedAt(now);
+            orderMapper.insertStockChange(change);
+        }
+
+        orderMapper.insertStatusLog(orderId, STATUS_VALID, STATUS_CANCELLED, customerId, now);
+        return orderMapper.selectById(orderId);
+    }
+
+    private void validateRequest(PlaceOrderRequest req, Integer customerId) {        if (customerId == null) {
             throw new CustomException("未登录：缺少顾客身份");
         }
         if (req == null || req.getFlowerId() == null) {

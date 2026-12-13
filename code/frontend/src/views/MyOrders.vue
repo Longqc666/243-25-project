@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 
 const loading = ref(false)
@@ -9,6 +9,7 @@ const total = ref(0)
 const detailVisible = ref(false)
 const detail = ref(null)
 const detailLoading = ref(false)
+const canceling = ref(false)
 
 const query = reactive({
   status: '',
@@ -68,6 +69,30 @@ function statusText(status) {
   return STATUS_TEXT[status] || status
 }
 
+async function cancelCurrentOrder() {
+  const order = detail.value?.order
+  if (!order || order.status !== 'VALID') return
+  try {
+    await ElMessageBox.confirm('取消后库存会回补，订单保留历史记录。确认取消？', '取消订单', { type: 'warning' })
+  } catch {
+    return
+  }
+  canceling.value = true
+  try {
+    const res = await request.post('/orders/' + order.id + '/cancel', {
+      cancelIdempotencyKey: crypto.randomUUID()
+    })
+    if (res.code !== '200') throw new Error(res.msg || '取消失败')
+    ElMessage.success('订单已取消')
+    await load()
+    await openDetail(order.id)
+  } catch (e) {
+    ElMessage.error(e.response?.data?.msg || e.message || '取消失败')
+  } finally {
+    canceling.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -79,6 +104,7 @@ onMounted(load)
       <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 160px" @change="search">
         <el-option label="有效" value="VALID" />
         <el-option label="已取消" value="CANCELLED" />
+        <el-option label="已完成" value="COMPLETED" />
       </el-select>
       <el-button type="primary" @click="search">查询</el-button>
       <el-button @click="load">刷新</el-button>
@@ -86,6 +112,8 @@ onMounted(load)
 
     <el-table v-loading="loading" :data="rows" stripe style="width: 100%" @row-click="(row) => openDetail(row.id)">
       <el-table-column prop="orderNo" label="订单号" min-width="170" />
+      <el-table-column prop="flowerName" label="花束" min-width="140" />
+      <el-table-column prop="quantity" label="数量" width="80" />
       <el-table-column label="金额" width="110">
         <template #default="{ row }">¥{{ Number(row.totalAmount).toFixed(2) }}</template>
       </el-table-column>
@@ -123,6 +151,7 @@ onMounted(load)
             {{ detail.order.fulfillmentType === 'DELIVERY' ? '配送' : '自提' }}
           </el-descriptions-item>
           <el-descriptions-item label="下单时间">{{ detail.order.createdAt }}</el-descriptions-item>
+          <el-descriptions-item label="取消时间">{{ detail.order.cancelledAt || '—' }}</el-descriptions-item>
         </el-descriptions>
         <el-table :data="detail.items" style="margin-top: 16px">
           <el-table-column prop="flowerNameSnapshot" label="花束" min-width="160" />
@@ -136,6 +165,11 @@ onMounted(load)
         </el-table>
         <p class="tip">单价为下单时的快照，商家后续改价不影响本单。</p>
       </div>
+      <template #footer>
+        <el-button @click="detailVisible = false">关 闭</el-button>
+        <el-button v-if="detail?.order?.status === 'VALID'" type="danger" :loading="canceling"
+                   @click="cancelCurrentOrder">取消订单</el-button>
+      </template>
     </el-dialog>
   </main>
 </template>
