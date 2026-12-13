@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import request from '@/utils/request'
+import PlaceOrder from '@/views/PlaceOrder.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -9,6 +10,7 @@ const flower = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
 const retryable = ref(false)
+const orderOpen = ref(false)
 const bookingAvailable = computed(() => Boolean(flower.value?.bookable && router.hasRoute('place-order')))
 const statusTag = computed(() => {
   const map = {
@@ -58,7 +60,12 @@ async function load() {
 
 function book() {
   if (!bookingAvailable.value) return
-  router.push({ name: 'place-order', query: { flowerId: flower.value.id } })
+  orderOpen.value = true
+}
+
+function onOrdered() {
+  orderOpen.value = false
+  router.push({ name: 'my-orders' })
 }
 
 function backToSearch() {
@@ -122,6 +129,10 @@ onBeforeUnmount(() => pending?.abort())
         </div>
       </div>
     </section>
+
+    <el-dialog v-model="orderOpen" title="预订下单" width="min(620px, 92vw)" :close-on-click-modal="false" destroy-on-close>
+      <PlaceOrder v-if="orderOpen && flower" :flower-id="flower.id" embedded @ordered="onOrdered" />
+    </el-dialog>
 
     <section v-if="flower && !errorMessage" class="card notice-card">
       <h4>预订说明</h4>
