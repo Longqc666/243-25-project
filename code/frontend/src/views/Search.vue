@@ -361,4 +361,30 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   margin-top: 16px;
 }
+
+@media (max-width: 960px) {
+  .filters {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .results {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filters,
+  .results {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .head-actions {
+    justify-content: flex-end;
+  }
+}
 </style>
