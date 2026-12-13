@@ -16,6 +16,18 @@ public class StockChange {
 
     private Integer orderId;
 
+    /** 变更类型：RESERVE / RELEASE / ADJUST，对应 stock_change.change_type */
+    private String changeType;
+
+    /** 变更前数量 */
+    private Integer beforeQty;
+
+    /** 变更后数量 */
+    private Integer afterQty;
+
+    /** 操作人 id（下单/取消时的顾客，商家调整时的员工） */
+    private Integer operatorId;
+
     /** 变化量：扣减为负、回补为正 */
     private Integer delta;
 
@@ -47,6 +59,38 @@ public class StockChange {
 
     public void setOrderId(Integer orderId) {
         this.orderId = orderId;
+    }
+
+    public String getChangeType() {
+        return changeType;
+    }
+
+    public void setChangeType(String changeType) {
+        this.changeType = changeType;
+    }
+
+    public Integer getBeforeQty() {
+        return beforeQty;
+    }
+
+    public void setBeforeQty(Integer beforeQty) {
+        this.beforeQty = beforeQty;
+    }
+
+    public Integer getAfterQty() {
+        return afterQty;
+    }
+
+    public void setAfterQty(Integer afterQty) {
+        this.afterQty = afterQty;
+    }
+
+    public Integer getOperatorId() {
+        return operatorId;
+    }
+
+    public void setOperatorId(Integer operatorId) {
+        this.operatorId = operatorId;
     }
 
     public Integer getDelta() {
