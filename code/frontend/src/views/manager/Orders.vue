@@ -2,7 +2,7 @@
   <section class="card order-list">
     <div class="toolbar">
       <h2>{{ title }}</h2>
-      <el-input v-if="role === 'ADMIN'" v-model="customerName" placeholder="买家名称" clearable
+      <el-input v-if="role === 'ADMIN'" v-model="customerName" placeholder="所属用户名称" clearable
                 style="width: 180px" @keyup.enter="search" @clear="search" />
       <el-select v-model="status" style="width: 136px" aria-label="订单状态" @change="search">
         <el-option label="全部状态" value="" />
@@ -16,7 +16,8 @@
       <el-table-column label="订单号" min-width="156">
         <template #default="{ row }">{{ row.orderNo || '历史订单 ' + row.id }}</template>
       </el-table-column>
-      <el-table-column v-if="role !== 'CUSTOMER'" prop="customerName" label="买家" min-width="90" />
+      <el-table-column v-if="role !== 'CUSTOMER'" prop="customerName"
+                       :label="role === 'ADMIN' ? '所属用户' : '买家'" min-width="100" />
       <el-table-column prop="flowerName" label="花束" min-width="120" />
       <el-table-column prop="quantity" label="数量（束）" width="100" />
       <el-table-column label="金额" width="115">

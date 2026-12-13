@@ -28,6 +28,9 @@ public class Flower {
     /** 商家归属，取当前登录员工的 employee.id */
     private Integer merchantId;
 
+    /** 所属商家名称，仅查询时联表带出，不是 flower 表字段 */
+    private String merchantName;
+
     private FlowerStatus status;
 
     /** 花材分类：玫瑰、百合、向日葵…… */
@@ -104,6 +107,14 @@ public class Flower {
 
     public void setMerchantId(Integer merchantId) {
         this.merchantId = merchantId;
+    }
+
+    public String getMerchantName() {
+        return merchantName;
+    }
+
+    public void setMerchantName(String merchantName) {
+        this.merchantName = merchantName;
     }
 
     public FlowerStatus getStatus() {

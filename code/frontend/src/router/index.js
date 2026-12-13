@@ -19,7 +19,7 @@ const router = createRouter({
         { path: 'employee', meta: { roles: ['ADMIN'] }, component: () => import('@/views/manager/Employee.vue')},
         { path: 'customer', meta: { roles: ['ADMIN'] }, component: () => import('@/views/manager/Customer.vue')},
         { path: 'flower', meta: { roles: ['ADMIN', 'EMPLOYEE'] }, component: () => import('@/views/manager/Flower.vue')},
-        { path: 'orders', component: () => import('@/views/manager/Orders.vue')},
+        { path: 'orders', meta: { roles: ['ADMIN', 'EMPLOYEE'] }, component: () => import('@/views/manager/Orders.vue')},
         { path: 'my-orders', name: 'my-orders', meta: { roles: ['CUSTOMER'] }, component: () => import('@/views/MyOrders.vue')},
       ]
     },

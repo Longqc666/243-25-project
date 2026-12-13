@@ -38,7 +38,7 @@
         f.id ASC
     </select>
 
-    <select id="find" resultType="com.example.entity.FlowerCatalogEntry">
+    <select id="find" resultType="com.example.entity.Flower">
         SELECT f.id, f.name, f.image, f.price, f.stock, f.meaning, f.status, f.occasion,
                f.earliest_delivery_date AS earliestDeliveryDate, s.name AS merchantName
         FROM flower f

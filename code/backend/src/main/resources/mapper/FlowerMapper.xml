@@ -33,28 +33,32 @@
     </update>
 
     <select id="selectPageAll" resultType="com.example.entity.Flower">
-        select * from flower
+        select f.*, e.name as merchantName
+        from flower f
+        left join employee e on e.id = f.merchant_id
         <where>
             <if test="keyword != null and keyword != ''">
-                and name like concat('%', #{keyword}, '%')
+                and f.name like concat('%', #{keyword}, '%')
             </if>
             <if test="status != null and status != ''">
-                and status = #{status}
+                and f.status = #{status}
             </if>
         </where>
-        order by id desc
+        order by f.id desc
     </select>
 
     <select id="selectPageByMerchant" resultType="com.example.entity.Flower">
-        select * from flower
-        where merchant_id = #{merchantId}
+        select f.*, e.name as merchantName
+        from flower f
+        left join employee e on e.id = f.merchant_id
+        where f.merchant_id = #{merchantId}
         <if test="keyword != null and keyword != ''">
-            and name like concat('%', #{keyword}, '%')
+            and f.name like concat('%', #{keyword}, '%')
         </if>
         <if test="status != null and status != ''">
-            and status = #{status}
+            and f.status = #{status}
         </if>
-        order by id desc
+        order by f.id desc
     </select>
 
     <select id="countByNameAndMerchant" resultType="int">
