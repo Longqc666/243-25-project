@@ -126,21 +126,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="storefront">
-    <section class="card filters-card">
-      <div class="toolbar">
-        <h2>
-          选购花束
-          <span v-if="!loading && !inputError" class="count">共 {{ total }} 束可预订</span>
-        </h2>
-        <div class="toolbar-actions">
+  <div class="page">
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>选购花束</h2>
+          <p class="sub">按花名、场景、颜色或价格区间筛选，只显示当前可预订的花束</p>
+        </div>
+        <div class="head-actions">
           <el-button plain @click="navigate({})">重置</el-button>
           <el-button type="primary" @click="search">检索</el-button>
         </div>
       </div>
 
       <form class="filters" novalidate @submit.prevent="search">
-        <label v-for="field in filters" :key="field.key">
+        <label v-for="field in filters" :key="field.key" class="field">
           <span>{{ field.label }}</span>
           <el-select v-if="field.optionsKey" v-model="form[field.key]" clearable placeholder="全部" filterable>
             <el-option v-for="option in filterOptions[field.optionsKey]" :key="option" :label="option" :value="option" />
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
           <el-input v-else v-model.trim="form[field.key]" :placeholder="field.placeholder" clearable
             :maxlength="field.price ? 11 : 100" />
         </label>
-        <label>
+        <label class="field">
           <span>排序</span>
           <el-select v-model="form.sort" @change="search">
             <el-option v-for="option in sortOptions" :key="option.value" :label="option.label" :value="option.value" />
@@ -162,24 +162,36 @@ onBeforeUnmount(() => {
       <el-alert v-if="inputError" :title="inputError" type="error" :closable="false" show-icon />
     </section>
 
-    <section v-loading="loading" class="result-panel">
-      <el-alert v-if="requestError" type="error" :closable="false" show-icon>
-        <span>{{ requestError }}　<el-button size="small" @click="load">重试</el-button></span>
-      </el-alert>
-      <el-empty v-else-if="!loading && !inputError && !list.length" description="没有符合条件的可预订花束。" />
-      <ul v-if="list.length" class="results">
-        <li v-for="flower in list" :key="flower.id">
-          <router-link class="card result-card" :to="{ name: 'flower-detail', params: { id: flower.id }, query: route.query }">
-            <img v-if="flower.image" :src="flower.image" alt="" loading="lazy">
-            <div v-else class="no-image">暂无图片</div>
-            <div class="card-info">
-              <strong>{{ flower.name }}</strong>
-              <span class="price">¥{{ Number(flower.price).toFixed(2) }} / 束</span>
-              <span class="stock">剩余 {{ flower.stock }} 束</span>
-            </div>
-          </router-link>
-        </li>
-      </ul>
+    <section class="results-panel">
+      <div class="results-head">
+        <span class="results-count">
+          <template v-if="loading">正在检索…</template>
+          <template v-else-if="!inputError">共 {{ total }} 束可预订</template>
+        </span>
+      </div>
+
+      <div v-loading="loading" class="results-body">
+        <el-alert v-if="requestError" type="error" :closable="false" show-icon>
+          <span>{{ requestError }}　<el-button size="small" @click="load">重试</el-button></span>
+        </el-alert>
+        <el-empty v-else-if="!loading && !inputError && !list.length" description="没有符合条件的可预订花束" />
+        <ul v-if="list.length" class="results">
+          <li v-for="flower in list" :key="flower.id">
+            <router-link class="card flower-card" :to="{ name: 'flower-detail', params: { id: flower.id }, query: route.query }">
+              <div class="thumb">
+                <img v-if="flower.image" :src="flower.image" alt="" loading="lazy">
+                <span v-else class="no-image">暂无图片</span>
+              </div>
+              <div class="card-info">
+                <strong class="name">{{ flower.name }}</strong>
+                <span class="price">¥{{ Number(flower.price).toFixed(2) }}<em>/束</em></span>
+                <span class="stock">剩余 {{ flower.stock }} 束</span>
+              </div>
+            </router-link>
+          </li>
+        </ul>
+      </div>
+
       <el-pagination v-if="total > 10" background layout="prev, pager, next" class="pager"
         :current-page="page" :page-size="10" :total="total"
         @current-change="next => navigate({ ...route.query, page: next })" />
@@ -188,62 +200,83 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.storefront {
+.page {
   max-width: 1120px;
   margin: 0 auto;
   width: 100%;
+  display: grid;
+  gap: 16px;
 }
 
-.toolbar {
+/* 筛选面板 */
+.panel {
+  padding: 16px 18px;
+}
+
+.panel-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
-.toolbar h2 {
+.panel-head h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
 }
 
-.count {
+.sub {
+  margin: 4px 0 0;
   font-size: 13px;
-  font-weight: 400;
   color: #909399;
 }
 
-.toolbar-actions {
+.head-actions {
   display: flex;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 12px 14px;
   align-items: end;
 }
 
-label {
+.field {
   display: grid;
   gap: 6px;
-  font-size: 14px;
-  color: #606266;
   min-width: 0;
+  font-size: 13px;
+  color: #606266;
 }
 
-label :deep(.el-select),
-label :deep(.el-input) {
+.field :deep(.el-select),
+.field :deep(.el-input) {
   width: 100%;
 }
 
-.result-panel {
+.panel :deep(.el-alert) {
+  margin-top: 12px;
+}
+
+/* 结果区 */
+.results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.results-count {
+  font-size: 13px;
+  color: #909399;
+}
+
+.results-body {
   min-height: 120px;
 }
 
@@ -252,57 +285,80 @@ label :deep(.el-input) {
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;
   padding: 0;
-  margin: 12px 0;
+  margin: 0;
   list-style: none;
 }
 
-.result-card {
+.flower-card {
   display: block;
   padding: 0;
   overflow: hidden;
   color: inherit;
-  transition: box-shadow 0.2s;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.result-card:hover,
-.result-card:focus-visible {
-  box-shadow: 0 4px 16px rgba(25, 103, 227, 0.25);
+.flower-card:hover,
+.flower-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(25, 103, 227, 0.18);
   outline: none;
 }
 
-.result-card img,
+.thumb {
+  aspect-ratio: 4 / 3;
+  background: var(--el-color-primary-light-9, #e0edfd);
+  overflow: hidden;
+}
+
+.thumb img,
 .no-image {
   display: block;
   width: 100%;
-  height: 160px;
+  height: 100%;
   object-fit: cover;
 }
 
 .no-image {
   display: grid;
   place-items: center;
-  background: var(--el-color-primary-light-9, #e0edfd);
   color: var(--el-text-color-secondary, #909399);
+  font-size: 13px;
 }
 
 .card-info {
   display: grid;
-  gap: 6px;
-  padding: 12px;
-  font-size: 14px;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+
+.name {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .price {
   color: var(--el-color-primary, #1967e3);
+  font-size: 17px;
   font-weight: 600;
 }
 
+.price em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: #909399;
+  margin-left: 2px;
+}
+
 .stock {
+  font-size: 12px;
   color: #909399;
 }
 
 .pager {
   justify-content: flex-end;
-  margin-top: 8px;
+  margin-top: 16px;
 }
 </style>
