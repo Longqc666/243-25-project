@@ -35,6 +35,8 @@ public class OrderService {
     public static final String STATUS_CANCELLED = "CANCELLED";
     public static final String FLOWER_ON_SHELF = "ON_SHELF";
     private static final String CHANGE_PLACE_ORDER = "PLACE_ORDER";
+    /** stock_change.change_type 的取值，数据库 CHECK 只允许 RESERVE / RELEASE / ADJUST */
+    private static final String CHANGE_TYPE_RESERVE = "RESERVE";
     private static final DateTimeFormatter ORDER_NO_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     @Resource
@@ -62,6 +64,7 @@ public class OrderService {
         }
 
         // M6 条件扣减：上架 + 余量 + 版本，三条件不满足均影响 0 行
+        int stockBefore = flower.getStock();
         int updated = orderMapper.deductStock(flower.getId(), req.getQuantity(), flower.getVersion());
         if (updated == 0) {
             throw new CustomException("该花束刚刚被订走或已变更，请刷新后重试");
@@ -95,7 +98,11 @@ public class OrderService {
         StockChange change = new StockChange();
         change.setFlowerId(flower.getId());
         change.setOrderId(order.getId());
+        change.setChangeType(CHANGE_TYPE_RESERVE);
         change.setDelta(-req.getQuantity());
+        change.setBeforeQty(stockBefore);
+        change.setAfterQty(stockBefore - req.getQuantity());
+        change.setOperatorId(customerId);
         change.setReason(CHANGE_PLACE_ORDER);
         change.setCreatedAt(LocalDateTime.now());
         orderMapper.insertStockChange(change);

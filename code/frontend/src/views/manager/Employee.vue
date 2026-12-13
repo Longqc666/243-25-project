@@ -17,9 +17,7 @@
             <el-image :src="scope.row.avatar" style="width: 40px; height: 40px; border-radius: 50%"></el-image>
           </template>
         </el-table-column>
-        <el-table-column label="名称" prop="name"></el-table-column>
-        <el-table-column label="职位" prop="roly"></el-table-column>
-        <el-table-column label="工资" prop="salary"></el-table-column>
+        <el-table-column label="商家名称" prop="name"></el-table-column>
         <el-table-column label="操作" align="center" width="160">
           <template #default="scope">
             <el-button type="primary" @click="handleEdit(scope.row)">编辑</el-button>
@@ -33,7 +31,7 @@
       <el-pagination background layout="prev, pager, next" v-model:page-size="data.pageSize" v-model:current-page="data.pageNum" :total="data.total" @current-change="changePage"/>
     </div>
 
-    <el-dialog title="员工信息" width="40%" v-model="data.formVisible" :close-on-click-modal="false" destroy-on-close>
+    <el-dialog title="商家信息" width="40%" v-model="data.formVisible" :close-on-click-modal="false" destroy-on-close>
       <el-form :model="data.form" label-width="100px" style="padding-right: 50px">
         <el-form-item label="头像" prop="avatar">
           <el-upload :action="uploadUrl" :headers="uploadHeaders" list-type="picture" :on-success="handleImgSuccess">
@@ -46,24 +44,14 @@
         <el-form-item v-if="!data.form.id" label="初始密码" prop="password">
           <el-input v-model="data.form.password" type="password" show-password autocomplete="new-password" />
         </el-form-item>
-        <el-form-item label="姓名" prop="name">
-          <el-input v-model="data.form.name" autocomplete="off" placeholder="请输入姓名"/>
+        <el-form-item label="商家名称" prop="name">
+          <el-input v-model="data.form.name" autocomplete="off" placeholder="请输入商家名称"/>
         </el-form-item>
         <el-form-item label="性别" prop="sex">
           <el-select v-model="data.form.sex" placeholder="请选择性别" style="width: 100%">
             <el-option label="男" value="男"></el-option>
             <el-option label="女" value="女"></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item label="职位" prop="roly">
-          <el-select v-model="data.form.roly" placeholder="请选择职位" style="width: 100%">
-            <el-option label="收银员" value="收银员"></el-option>
-            <el-option label="插花师傅" value="插花师傅"></el-option>
-            <el-option label="插花助手" value="插花助手"></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="工资" prop="salary">
-          <el-input v-model="data.form.salary" autocomplete="off" placeholder="请输入工资"/>
         </el-form-item>
       </el-form>
       <template #footer>

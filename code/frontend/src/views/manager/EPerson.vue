@@ -11,7 +11,7 @@
         <el-form-item label="账号">
           <el-input disabled v-model="data.user.username" autocomplete="off" />
         </el-form-item>
-        <el-form-item label="名称">
+        <el-form-item label="商家名称">
           <el-input v-model="data.user.name" autocomplete="off" />
         </el-form-item>
         <el-form-item label="性别" prop="sex">
@@ -19,12 +19,6 @@
             <el-option label="男" value="男"></el-option>
             <el-option label="女" value="女"></el-option>
           </el-select>
-        </el-form-item>
-        <el-form-item label="职位" prop="roly">
-          <el-input v-model="data.user.roly" autocomplete="off" disabled/>
-        </el-form-item>
-        <el-form-item label="工资" prop="salary">
-          <el-input v-model="data.user.salary" autocomplete="off" disabled/>
         </el-form-item>
         <div style="text-align: center">
           <el-button type="primary" @click="save">保存</el-button>

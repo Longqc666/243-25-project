@@ -28,7 +28,7 @@ v0.3 的核对变化：顺序图与协作图已把“幂等键命中后必须核
 - 预期结果：库存 5→3，version 10→11；新增 O1（有效，total_amount=398.00）及恰好 1 条明细（2×199.00=398.00）；新增 O1 下单扣减流水 -2（5→3），新增一条创建状态日志 null→有效；响应订单号、状态、金额，其余花束及订单不变。
 - 模型依据：UC-03、FR-05、AC-UC03-01、B-05/B-08、NFR-01/02。类：placeOrder、isAvailable、reserve、calculateAmount、两个 record；顺序图与协作图正常 M1→M2→M3 未命中→M5→M6→M9–M15（M4、M4′ 均未触发）；状态图 T1（初始→有效）；活动图 v0.2 的 D2 未命中 → D3 通过 → N5 / D4 成功 → N6–N11，N11 对应 M15 返回订单号。数据库：orders.idempotency_key UNIQUE、order_item.order_id UNIQUE、stock_qty≥0、version 条件更新及同一事务。
 - 实际结果：设计推演，未运行程序。汇总预填，待 B 核对。
-- 问题与修订：C02 已确认同版本读价、上架和余量。M15 只返回订单号。C04 的金额落库顺序和 M13 流水完整字段待确认。
+- 问题与修订：C02 已确认同版本读价、上架和余量。M15 只返回订单号。C04 的金额顺序已按 #28 的 `placeOrder` 结案；M13 的库存流水 INSERT 仍缺 `change_type`/`before_qty`/`after_qty`/`operator_id`，待 B 补齐（本地 MySQL 8.0.36 实测 `ERROR 1364`，见 [核对记录](../docs/acceptance/c04-order-write-contract.md)）。
 
 ### S2 重复请求与库存边界（异常/边界）
 
@@ -82,12 +82,13 @@ v0.3 的核对变化：顺序图与协作图已把“幂等键命中后必须核
 | C01 | **A1 与 A2 均已闭合**。下单按 M3/M4/M4′ 核验归属及原请求参数；取消按类图 §4.2 与 R3/R4 核验顾客及目标订单 | [A 的终审意见](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7606523109)。S2 的场景复核仍由 B 确认。 |
 | C02 | 已同步 M6 的 `expectedVersion`；M9 说明 version+1 | 已核对。[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454) 确认扣减校验上架、余量和版本。[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N4 同版本读取状态、余量和报价，N5 按该版本扣减。 |
 | C03 | 已区分失败方无写入与全局库存；M4′ 补齐“键命中但无权”的拒绝返回 | E1 仍无独立返回编号；E6 只在事务说明中表达，不声称已做程序测试 |
-| C04 | 仍忠实保留顺序图 v0.3 的 M10–M15 | N11/M15 已统一只返回订单号。N6/N7 要求合计等于唯一明细金额，具体写入顺序仍待 B 确认。N8 已列花束及操作者，M13 参数表仍缺这两项。 |
+| C04 | 金额写入顺序已核对：合计在写库前算好，订单头与唯一明细复用同一金额（[#28](https://github.com/Longqc666/243-25-project/pull/28) 的 `placeOrder`）。M13 参数表已补花束与操作者，与 N8 一致 | 库存流水 INSERT 仍缺 `change_type` / `before_qty` / `after_qty` / `operator_id`，MySQL 8.0.36 实测 `ERROR 1364`，待 B 补齐；详见 [C04 核对记录](../docs/acceptance/c04-order-write-contract.md) |
 
 ### C04 下单草稿与数据库字段核对（2026-12-12）
 
 - [PR #28 的 OrderService](https://github.com/Longqc666/243-25-project/blob/1ae2d43740ae0660f7f449f8978ebbe2de6ba205/code/backend/src/main/java/com/example/service/OrderService.java#L71-L94) 已在创建订单头之前用成交单价乘数量计算金额，订单头、明细复用同一个金额。模型的写入顺序等 B 最终确认后同步。
 - [PR #28 的库存流水 INSERT](https://github.com/Longqc666/243-25-project/blob/1ae2d43740ae0660f7f449f8978ebbe2de6ba205/code/backend/src/main/resources/mapper/OrderMapper.xml#L59-L62) 缺少 v2 迁移要求的 `change_type`、`before_qty`、`after_qty`、`operator_id`。用 MySQL 8.0.36 独立测试库执行同列 INSERT，实际返回 `ERROR 1364: Field 'change_type' doesn't have a default value`。本次只核对 SQL 写入契约，下单接口的事务回归待 B 补齐后执行。 [v2 迁移约束](../database/migration_v2.sql#L78-L100)
+- 2026-12-13 复核（`main@5c91840`）：`OrderService.placeOrder` 用「成交单价 × 数量」在内存算好金额，写订单头时带上 `totalAmount`，明细复用同一 `amount`，**C04-a 结案**；`OrderMapper.xml` 的流水 INSERT 仍是 `(flower_id, order_id, delta, reason, created_at)`，缺四个非空列，**C04-b 仍待 B**。完整结论与实测输出见 [C04 下单写入契约核对](../docs/acceptance/c04-order-write-contract.md)。
 
 ## 4 C 对 D 活动图修订版的复核
 
