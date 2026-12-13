@@ -98,11 +98,14 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="storefront">
+  <div class="page">
     <section v-loading="loading" class="card order-card">
-      <div class="toolbar">
-        <h2>预订下单</h2>
-        <el-button link type="primary" @click="router.back()">返回</el-button>
+      <div class="panel-head">
+        <div>
+          <h2>预订下单</h2>
+          <p class="sub">确认花束与送达信息后提交，提交即扣减库存</p>
+        </div>
+        <el-button plain @click="router.back()">返回</el-button>
       </div>
 
       <el-alert v-if="loadError" type="error" :closable="false" show-icon>
@@ -111,21 +114,25 @@ onMounted(load)
 
       <div v-else-if="flower" class="order-body">
         <aside class="summary">
-          <h3>{{ flower.name }}</h3>
-          <dl>
-            <dt>单价</dt>
-            <dd class="price">¥{{ Number(flower.price).toFixed(2) }} / 束</dd>
-            <dt>剩余量</dt>
-            <dd>{{ flower.stock }} 束</dd>
-            <dt>商家</dt>
-            <dd>{{ flower.merchantName || '暂未提供' }}</dd>
-            <dt>最早可送达</dt>
-            <dd>{{ flower.earliestDeliveryDate || '待确认' }}</dd>
-          </dl>
+          <div class="summary-head">
+            <div class="thumb">
+              <img v-if="flower.image" :src="flower.image" :alt="flower.name">
+              <span v-else class="no-image">暂无图片</span>
+            </div>
+            <div class="summary-title">
+              <strong>{{ flower.name }}</strong>
+              <span class="price">¥{{ Number(flower.price).toFixed(2) }}<em>/束</em></span>
+            </div>
+          </div>
+          <ul class="meta">
+            <li><span>剩余量</span><b>{{ flower.stock }} 束</b></li>
+            <li><span>商家</span><b>{{ flower.merchantName || '暂未提供' }}</b></li>
+            <li><span>最早可送达</span><b>{{ flower.earliestDeliveryDate || '待确认' }}</b></li>
+          </ul>
         </aside>
 
-        <div class="form-column">
-          <el-form label-width="96px" class="order-form" @submit.prevent>
+        <div class="form-col">
+          <el-form label-width="88px" @submit.prevent>
             <el-form-item label="数量（束）">
               <el-input-number v-model="form.quantity" :min="1" :max="99" controls-position="right" />
             </el-form-item>
@@ -156,7 +163,7 @@ onMounted(load)
               <el-button type="primary" :loading="submitting" @click="submit">提交预订</el-button>
             </div>
           </div>
-          <p class="tip">提交后可在“我的订单”查看订单号与状态；同一请求重复提交只会生成一单。</p>
+          <p class="tip">提交后可在「我的订单」查看订单状态；同一请求重复提交只会生成一笔订单。</p>
         </div>
       </div>
     </section>
@@ -164,78 +171,140 @@ onMounted(load)
 </template>
 
 <style scoped>
-.storefront {
+.page {
   max-width: 960px;
   margin: 0 auto;
   width: 100%;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+.order-card {
+  padding: 16px 18px;
 }
 
-.toolbar h2 {
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-head h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
 }
 
+.sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #909399;
+}
+
 .order-body {
   display: grid;
-  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
 
 .summary {
   background: var(--el-fill-color-light, #f5f7fa);
-  border-radius: 5px;
-  padding: 16px 18px;
-}
-
-.summary h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
-}
-
-.summary dl {
+  border-radius: 6px;
+  padding: 16px;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 14px;
-  margin: 0;
+  gap: 14px;
 }
 
-.summary dt {
-  color: #909399;
-  font-size: 14px;
+.summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.summary dd {
-  margin: 0;
-  font-size: 14px;
+.thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--el-color-primary-light-9, #e0edfd);
+  flex-shrink: 0;
+}
+
+.thumb img,
+.no-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.no-image {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--el-text-color-secondary, #909399);
+}
+
+.summary-title {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summary-title strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .price {
   color: var(--el-color-primary, #1967e3);
+  font-size: 17px;
   font-weight: 600;
 }
 
-.total {
-  font-size: 20px;
-  color: var(--el-color-primary, #1967e3);
+.price em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: #909399;
+  margin-left: 2px;
 }
 
-.order-form {
-  padding-top: 4px;
-  max-width: 520px;
+.meta {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
 }
 
-.form-column {
+.meta li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.meta span {
+  color: #909399;
+}
+
+.meta b {
+  font-weight: 500;
+  color: #303133;
+}
+
+.form-col {
   min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.order-form :deep(.el-form-item) {
+  margin-bottom: 18px;
 }
 
 .form-footer {
@@ -244,8 +313,6 @@ onMounted(load)
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  max-width: 520px;
-  margin-top: 4px;
   padding-top: 14px;
   border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
 }
@@ -257,18 +324,23 @@ onMounted(load)
   color: #606266;
 }
 
+.total {
+  font-size: 22px;
+  color: var(--el-color-primary, #1967e3);
+}
+
 .footer-actions {
   display: flex;
   gap: 8px;
 }
 
 .tip {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
+  font-size: 12px;
   color: #909399;
-  font-size: 13px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .order-body {
     grid-template-columns: 1fr;
   }
