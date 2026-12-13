@@ -35,7 +35,7 @@ v0.3 只对齐 B 顺序图 v0.3 的三处改动，其余消息与 v0.2 相同：
 | M10 | `OrderService` → `Order` | `«create»` 新订单 | customerId、orderNo、totalAmount、deliveryDate、fulfillmentType | `Order` 实例（状态：有效） | FR-05 |
 | M11 | `OrderService` → `OrderItem` | `«create»` 新建明细 | bouquetId、quantity、unitPrice（快照） | `OrderItem` 实例 | FR-05、B-08 |
 | M12 | `OrderItem` → 自身 | `calculateAmount()` | — | amount = quantity × unitPrice | B-08 |
-| M13 | `OrderService` → `StockChange` | `record(...)` | changeType=下单扣减、quantityDelta=-qty、beforeQty、afterQty、orderId | 流水记录 | B-05、G3 |
+| M13 | `OrderService` → `StockChange` | `record(...)` | changeType=下单扣减、flowerId（花束）、operatorId（操作者）、quantityDelta=-qty、beforeQty、afterQty、orderId | 流水记录 | B-05、G3 |
 | M14 | `OrderService` → `OrderStatusLog` | `record(...)` | orderId、fromStatus=null、toStatus=有效、operatorId | 状态日志 | B-06、G3 |
 | M15 | `OrderService` → 顾客 | 返回订单号 | orderNo | — | FR-05 |
 
@@ -54,7 +54,7 @@ v0.3 只对齐 B 顺序图 v0.3 的三处改动，其余消息与 v0.2 相同：
 | C01 | **A1 与 A2 均已闭合**。A1 由 M3/M4/M4′ 核验归属和原请求；A2 已同步到[类图 §4.2](../class/class-model.md#42-orderservicecancelorder)，命中取消键后核验当前顾客和目标订单，对应状态图 R3/R4 | [A 的终审意见](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7606523109)。协作图 v0.3 仍待 B 最终复核。 |
 | C02 | 已同步 M6 的 `expectedVersion`；M9 说明 version+1 | 已核对。[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454) 确认扣减校验上架、余量和版本。[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N4 从同一版本读取上架状态、余量和报价，N5 按该版本扣减。 |
 | C03 | 已区分失败方无写入与全局库存；M4′ 补上了“键命中但无权”的拒绝返回 | E1 仍无独立返回编号；E6 只在事务说明中表达，不声称已做程序测试 |
-| C04 | 仍忠实保留顺序图 v0.3 的 M10–M15 | M15 已统一为仅返回 orderNo（[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454)、[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N11）。N6/N7 要求合计等于唯一明细金额，M10–M12 的具体写入顺序仍待 B 确认。N8 已列花束及操作者，M13 参数表仍缺这两项。 |
+| C04 | 金额顺序已核对；M13 参数表已补花束与操作者 | M15 已统一为仅返回 orderNo（[B 的 #18 复核](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7508200454)、[D 的活动图 v0.2](https://github.com/Longqc666/243-25-project/commit/a4f2ba21d0b50e8dc936af24f3d33b536f70b827) 的 N11）。[#28](https://github.com/Longqc666/243-25-project/pull/28) 的 `placeOrder` 在写库前算好合计、订单头与唯一明细复用同一金额；M13 参数表已按 N8 补 `flowerId`、`operatorId`。代码侧库存流水 INSERT 仍缺 `change_type`/`before_qty`/`after_qty`/`operator_id`，待 B 补齐（见 [C04 核对记录](../../docs/acceptance/c04-order-write-contract.md)）。 |
 
 详见 [六场景走查](../walkthrough.md)。本节于 2026-12-12 回填 A 的终审意见。协作图 v0.3 和 S1/S2 待何奕佳核对。
 
