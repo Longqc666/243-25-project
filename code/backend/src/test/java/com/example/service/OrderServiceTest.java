@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -248,6 +249,95 @@ class OrderServiceTest {
     void cancel_blankKey_isRejectedBeforeQuery() {
         assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "  "));
         verify(orderMapper, never()).selectByCustomerAndCancelKey(anyInt(), anyString());
+    }
+
+    @Test
+    void cancel_sameCustomerKeyBoundToDifferentOrder_isRejected() {
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(order(8, 10, "CANCELLED"));
+        CustomException error = assertThrows(CustomException.class,
+                () -> orderService.cancelOrder(7, 10, "CK-1"));
+        assertEquals("403", error.getCode());
+        verify(orderMapper, never()).cancel(anyInt(), anyInt(), anyString(), any());
+    }
+
+    @Test
+    void cancel_replayAfterCutoff_returnsOriginalTime() {
+        Order original = order(7, 10, "CANCELLED");
+        original.setDeliveryDate(LocalDate.now(CLOCK));
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(original);
+        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(original);
+        Order result = orderService.cancelOrder(7, 10, "CK-1");
+        assertEquals(original.getCancelledAt(), result.getCancelledAt());
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    @Test
+    void cancel_atShanghaiMidnight_rejectsNewRequest() {
+        Order valid = order(7, 10, "VALID");
+        valid.setDeliveryDate(LocalDate.of(2026, 12, 14));
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(valid);
+        CustomException error = assertThrows(CustomException.class,
+                () -> orderService.cancelOrder(7, 10, "CK-1"));
+        assertEquals("409", error.getCode());
+        assertEquals("该订单已超出可取消时间", error.getMsg());
+        verify(orderMapper, never()).cancel(anyInt(), anyInt(), anyString(), any());
+    }
+
+    @Test
+    void cancel_concurrentKeyConflict_doesNotReturnAnotherOrder() {
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any()))
+                .thenThrow(new DuplicateKeyException("conflict"));
+        CustomException error = assertThrows(CustomException.class,
+                () -> orderService.cancelOrder(7, 10, "CK-1"));
+        assertEquals("403", error.getCode());
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    private void stubCancellation() {
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(1);
+        OrderItem item = new OrderItem();
+        item.setFlowerId(1);
+        item.setQuantity(2);
+        when(orderMapper.selectItems(7)).thenReturn(java.util.List.of(item));
+        when(orderMapper.lockStock(1)).thenReturn(3);
+    }
+
+    @Test
+    void cancel_missingItem_rejectsOrderWithoutRelease() {
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(1);
+        when(orderMapper.selectItems(7)).thenReturn(java.util.List.of());
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
+        verify(orderMapper, never()).releaseStock(anyInt(), anyInt());
+    }
+
+    @Test
+    void cancel_zeroReleasedRows_throwsBeforeChange() {
+        stubCancellation();
+        when(orderMapper.releaseStock(1, 2)).thenReturn(0);
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
+        verify(orderMapper, never()).insertStockChange(any());
+    }
+
+    @Test
+    void cancel_missingStockChange_throwsBeforeStatusLog() {
+        stubCancellation();
+        when(orderMapper.releaseStock(1, 2)).thenReturn(1);
+        when(orderMapper.insertStockChange(any())).thenReturn(0);
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
+        verify(orderMapper, never()).insertStatusLog(anyInt(), anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void cancel_missingStatusLog_throwsForRollback() {
+        stubCancellation();
+        when(orderMapper.releaseStock(1, 2)).thenReturn(1);
+        when(orderMapper.insertStockChange(any())).thenReturn(1);
+        when(orderMapper.insertStatusLog(eq(7), eq("VALID"), eq("CANCELLED"), eq(10), any())).thenReturn(0);
+        assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
     }
 
     private Order order(int id, int customerId, String status) {
