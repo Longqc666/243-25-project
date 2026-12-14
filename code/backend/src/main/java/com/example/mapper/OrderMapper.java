@@ -17,6 +17,8 @@ public interface OrderMapper {
     Order selectByCustomerAndKey(@Param("customerId") Integer customerId,
                                  @Param("idempotencyKey") String idempotencyKey);
 
+    Order lockOwnedOrder(@Param("id") Integer id, @Param("customerId") Integer customerId);
+
     /** 取消幂等查询：同一顾客 + 同一取消键只应产生一次取消效果 */
     Order selectByCustomerAndCancelKey(@Param("customerId") Integer customerId,
                                        @Param("cancelIdempotencyKey") String cancelIdempotencyKey);

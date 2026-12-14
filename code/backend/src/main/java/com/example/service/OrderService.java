@@ -10,14 +10,17 @@ import com.example.exception.CustomException;
 import com.example.mapper.OrderMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
-import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -42,8 +45,18 @@ public class OrderService {
     private static final String CHANGE_TYPE_RELEASE = "RELEASE";
     private static final DateTimeFormatter ORDER_NO_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
-    @Resource
-    private OrderMapper orderMapper;
+    private final OrderMapper orderMapper;
+    private final Clock clock;
+
+    @Autowired
+    public OrderService(OrderMapper orderMapper) {
+        this(orderMapper, Clock.system(ZoneId.of("Asia/Shanghai")));
+    }
+
+    OrderService(OrderMapper orderMapper, Clock clock) {
+        this.orderMapper = orderMapper;
+        this.clock = clock;
+    }
 
     @Transactional(rollbackFor = Exception.class)
     public Order placeOrder(PlaceOrderRequest req, Integer customerId) {
@@ -142,49 +155,44 @@ public class OrderService {
             throw new CustomException("订单编号无效", "400");
         }
         String key = cancelIdempotencyKey == null ? null : cancelIdempotencyKey.trim();
-        if (key == null || key.isEmpty() || key.length() > 64) {
+        if (key == null || key.isEmpty() || key.length() > 64 || key.getBytes(StandardCharsets.UTF_8).length > 128) {
             throw new CustomException("缺少或非法的取消幂等键", "400");
         }
         if (customerId == null) {
             throw new CustomException("未登录：缺少顾客身份", "401");
         }
 
-        // 幂等重放：同一顾客 + 同一取消键，直接返回首次取消结果
+        // 先锁定本人订单。同一订单的第二次取消等待第一笔事务提交后再判重。
+        Order order = orderMapper.lockOwnedOrder(orderId, customerId);
+        if (order == null) {
+            throw denied();
+        }
         Order replayed = orderMapper.selectByCustomerAndCancelKey(customerId, key);
         if (replayed != null) {
+            if (!orderId.equals(replayed.getId()) || !customerId.equals(replayed.getCustomerId())
+                    || !STATUS_CANCELLED.equals(replayed.getStatus()) || replayed.getCancelledAt() == null) {
+                throw denied();
+            }
+            // 首次成功后即使已过送达日，仍返回原取消时间。
             return replayed;
-        }
-
-        Order order = orderMapper.selectById(orderId);
-        if (order == null || !customerId.equals(order.getCustomerId())) {
-            // 统一提示，不暴露订单是否存在
-            throw new CustomException("订单不存在或无权操作", "403");
         }
         if (STATUS_CANCELLED.equals(order.getStatus())) {
             throw new CustomException("订单已取消", "409");
         }
-        if (!STATUS_VALID.equals(order.getStatus())) {
+        if (!STATUS_VALID.equals(order.getStatus()) || order.getDeliveryDate() == null) {
             throw new CustomException("当前状态不可取消", "409");
         }
-
-        LocalDateTime now = LocalDateTime.now();
-        int updated;
-        try {
-            updated = orderMapper.cancel(orderId, customerId, key, now);
-        } catch (DuplicateKeyException e) {
-            // 取消键已被另一笔取消占用：按幂等返回首次结果
-            Order byKey = orderMapper.selectByCustomerAndCancelKey(customerId, key);
-            if (byKey != null) {
-                return byKey;
-            }
-            throw new CustomException("取消请求重复，请刷新后重试", "409");
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!now.toLocalDate().isBefore(order.getDeliveryDate())) {
+            throw new CustomException("该订单已超出可取消时间", "409");
         }
-        if (updated == 0) {
-            Order byKey = orderMapper.selectByCustomerAndCancelKey(customerId, key);
-            if (byKey != null) {
-                return byKey;
+        try {
+            if (orderMapper.cancel(orderId, customerId, key, now) != 1) {
+                throw new CustomException("订单状态已变化，请刷新后重试", "409");
             }
-            throw new CustomException("订单状态已变化，请刷新后重试", "409");
+        } catch (DuplicateKeyException conflict) {
+            // 同一顾客并发对两笔订单使用同一键时，不能返回另一笔订单。
+            throw denied();
         }
 
         for (OrderItem item : orderMapper.selectItems(orderId)) {
@@ -210,6 +218,10 @@ public class OrderService {
 
         orderMapper.insertStatusLog(orderId, STATUS_VALID, STATUS_CANCELLED, customerId, now);
         return orderMapper.selectById(orderId);
+    }
+
+    private static CustomException denied() {
+        return new CustomException("订单不存在或无权操作", "403");
     }
 
     private void validateRequest(PlaceOrderRequest req, Integer customerId) {        if (customerId == null) {

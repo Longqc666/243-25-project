@@ -11,12 +11,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -38,7 +41,8 @@ class OrderServiceTest {
     @Mock
     private OrderMapper orderMapper;
 
-    @InjectMocks
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-13T16:00:00Z"),
+            ZoneId.of("Asia/Shanghai"));
     private OrderService orderService;
 
     private PlaceOrderRequest request;
@@ -46,6 +50,7 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
+        orderService = new OrderService(orderMapper, CLOCK);
         request = new PlaceOrderRequest();
         request.setFlowerId(1);
         request.setQuantity(2);
@@ -161,7 +166,8 @@ class OrderServiceTest {
         Order valid = order(7, 10, "VALID");
         Order cancelled = order(7, 10, "CANCELLED");
         when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
-        when(orderMapper.selectById(7)).thenReturn(valid, cancelled);
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(valid);
+        when(orderMapper.selectById(7)).thenReturn(cancelled);
         when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(1);
 
         OrderItem item = new OrderItem();
@@ -196,6 +202,7 @@ class OrderServiceTest {
     @Test
     void cancel_sameCancelKey_returnsExistingWithoutReleasingAgain() {
         Order cancelled = order(7, 10, "CANCELLED");
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(cancelled);
         when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(cancelled);
 
         Order result = orderService.cancelOrder(7, 10, "CK-1");
@@ -207,8 +214,7 @@ class OrderServiceTest {
 
     @Test
     void cancel_otherCustomersOrder_isRejected() {
-        when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
-        when(orderMapper.selectById(7)).thenReturn(order(7, 9, "VALID"));
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(null);
 
         CustomException error = assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
 
@@ -220,7 +226,7 @@ class OrderServiceTest {
     @Test
     void cancel_alreadyCancelledWithNewKey_isRejected() {
         when(orderMapper.selectByCustomerAndCancelKey(10, "CK-2")).thenReturn(null);
-        when(orderMapper.selectById(7)).thenReturn(order(7, 10, "CANCELLED"));
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "CANCELLED"));
 
         CustomException error = assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-2"));
 
@@ -231,7 +237,7 @@ class OrderServiceTest {
     @Test
     void cancel_conditionalUpdateMissed_rejectsWithoutRelease() {
         when(orderMapper.selectByCustomerAndCancelKey(10, "CK-1")).thenReturn(null);
-        when(orderMapper.selectById(7)).thenReturn(order(7, 10, "VALID"));
+        when(orderMapper.lockOwnedOrder(7, 10)).thenReturn(order(7, 10, "VALID"));
         when(orderMapper.cancel(eq(7), eq(10), eq("CK-1"), any())).thenReturn(0);
 
         assertThrows(CustomException.class, () -> orderService.cancelOrder(7, 10, "CK-1"));
@@ -251,6 +257,10 @@ class OrderServiceTest {
         order.setId(id);
         order.setCustomerId(customerId);
         order.setStatus(status);
+        order.setDeliveryDate(LocalDate.now(CLOCK).plusDays(1));
+        if ("CANCELLED".equals(status)) {
+            order.setCancelledAt(LocalDateTime.now(CLOCK).minusMinutes(1));
+        }
         return order;
     }
 }
