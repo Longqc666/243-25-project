@@ -195,29 +195,41 @@ public class OrderService {
             throw denied();
         }
 
-        for (OrderItem item : orderMapper.selectItems(orderId)) {
-            FlowerSnapshot flower = orderMapper.selectFlower(item.getFlowerId());
-            if (flower == null) {
-                throw new CustomException("花束不存在，无法回补库存");
-            }
-            int before = flower.getStock() == null ? 0 : flower.getStock();
-            orderMapper.releaseStock(item.getFlowerId(), item.getQuantity());
-
-            StockChange change = new StockChange();
-            change.setFlowerId(item.getFlowerId());
-            change.setOrderId(orderId);
-            change.setChangeType(CHANGE_TYPE_RELEASE);
-            change.setDelta(item.getQuantity());
-            change.setBeforeQty(before);
-            change.setAfterQty(before + item.getQuantity());
-            change.setOperatorId(customerId);
-            change.setReason(CHANGE_CANCEL_ORDER);
-            change.setCreatedAt(now);
-            orderMapper.insertStockChange(change);
+        List<OrderItem> items = orderMapper.selectItems(orderId);
+        if (items.size() != 1) {
+            throw new CustomException("订单明细不完整，无法取消", "409");
+        }
+        OrderItem item = items.get(0);
+        Integer quantity = item.getQuantity();
+        if (item.getFlowerId() == null || quantity == null || quantity < 1) {
+            throw new CustomException("订单明细无效，无法取消", "409");
         }
 
-        orderMapper.insertStatusLog(orderId, STATUS_VALID, STATUS_CANCELLED, customerId, now);
+        // 同一花束的其他订单可能同时下单或取消。持有行锁直到流水、日志提交。
+        Integer before = orderMapper.lockStock(item.getFlowerId());
+        if (before == null || before < 0 || before > Integer.MAX_VALUE - quantity) {
+            throw new CustomException("无法回补库存，请稍后重试");
+        }
+        requireOne(orderMapper.releaseStock(item.getFlowerId(), quantity));
+        StockChange change = new StockChange();
+        change.setFlowerId(item.getFlowerId());
+        change.setOrderId(orderId);
+        change.setChangeType(CHANGE_TYPE_RELEASE);
+        change.setDelta(quantity);
+        change.setBeforeQty(before);
+        change.setAfterQty(before + quantity);
+        change.setOperatorId(customerId);
+        change.setReason(CHANGE_CANCEL_ORDER);
+        change.setCreatedAt(now);
+        requireOne(orderMapper.insertStockChange(change));
+        requireOne(orderMapper.insertStatusLog(orderId, STATUS_VALID, STATUS_CANCELLED, customerId, now));
         return orderMapper.selectById(orderId);
+    }
+
+    private static void requireOne(int affected) {
+        if (affected != 1) {
+            throw new CustomException("取消失败，请稍后重试");
+        }
     }
 
     private static CustomException denied() {

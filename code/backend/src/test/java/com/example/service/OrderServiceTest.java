@@ -175,12 +175,10 @@ class OrderServiceTest {
         item.setQuantity(2);
         when(orderMapper.selectItems(7)).thenReturn(java.util.List.of(item));
 
-        FlowerSnapshot stock = new FlowerSnapshot();
-        stock.setId(1);
-        stock.setStock(3);
-        stock.setVersion(1);
-        when(orderMapper.selectFlower(1)).thenReturn(stock);
+        when(orderMapper.lockStock(1)).thenReturn(3);
         when(orderMapper.releaseStock(1, 2)).thenReturn(1);
+        when(orderMapper.insertStockChange(any())).thenReturn(1);
+        when(orderMapper.insertStatusLog(eq(7), eq("VALID"), eq("CANCELLED"), eq(10), any())).thenReturn(1);
 
         Order result = orderService.cancelOrder(7, 10, "CK-1");
 

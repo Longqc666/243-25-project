@@ -53,6 +53,8 @@ public interface OrderMapper {
                @Param("cancelIdempotencyKey") String cancelIdempotencyKey,
                @Param("cancelledAt") LocalDateTime cancelledAt);
 
+    Integer lockStock(@Param("flowerId") Integer flowerId);
+
     /** 取消回补库存，版本 +1 */
     int releaseStock(@Param("flowerId") Integer flowerId, @Param("quantity") Integer quantity);
 

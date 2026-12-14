@@ -112,6 +112,10 @@
           AND delivery_date &gt; DATE(#{cancelledAt})
     </update>
 
+    <select id="lockStock" resultType="java.lang.Integer">
+        SELECT stock FROM flower WHERE id = #{flowerId} FOR UPDATE
+    </select>
+
     <update id="releaseStock">
         UPDATE flower
         SET stock = stock + #{quantity},
