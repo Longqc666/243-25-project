@@ -26,6 +26,13 @@
         LIMIT 1
     </select>
 
+    <select id="lockOwnedOrder" resultType="com.example.entity.Order">
+        SELECT <include refid="orderColumns"/>
+        FROM orders
+        WHERE id = #{id} AND customerId = #{customerId} AND order_no IS NOT NULL
+        FOR UPDATE
+    </select>
+
     <select id="selectByCustomerAndCancelKey" resultType="com.example.entity.Order">
         SELECT <include refid="orderColumns"/>
         FROM orders
@@ -101,7 +108,13 @@
         WHERE id = #{id}
           AND customerId = #{customerId}
           AND status = 'VALID'
+          AND cancel_idempotency_key IS NULL
+          AND delivery_date &gt; DATE(#{cancelledAt})
     </update>
+
+    <select id="lockStock" resultType="java.lang.Integer">
+        SELECT stock FROM flower WHERE id = #{flowerId} FOR UPDATE
+    </select>
 
     <update id="releaseStock">
         UPDATE flower

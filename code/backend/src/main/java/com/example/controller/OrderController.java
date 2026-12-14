@@ -5,6 +5,9 @@ import com.example.auth.CurrentUser;
 import com.example.auth.Role;
 import com.example.common.Result;
 import com.example.dto.PlaceOrderRequest;
+import com.example.exception.CustomException;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.server.ResponseStatusException;
 import com.example.service.OrderService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,7 +60,11 @@ public class OrderController {
     public Result cancel(@PathVariable Integer id,
                          @RequestBody CancelRequest request,
                          @RequestAttribute(CurrentUser.ATTRIBUTE) CurrentUser user) {
-        return Result.success(orderService.cancelOrder(id, user.id(), request.cancelIdempotencyKey()));
+        try {
+            return Result.success(orderService.cancelOrder(id, user.id(), request.cancelIdempotencyKey()));
+        } catch (CustomException e) {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(Integer.parseInt(e.getCode())), e.getMsg());
+        }
     }
 
     record CancelRequest(String cancelIdempotencyKey) {}
