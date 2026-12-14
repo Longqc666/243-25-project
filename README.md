@@ -26,6 +26,8 @@
 - [用例对应及个人负责部分](requirements/use-cases.md)
 - [数据库设计目录](database/README.md)
 - [软件设计目录](design/README.md)
+- [协作图与消息对应（C 庞延新，v0.4）](design/collaboration/place-order-collaboration.md)
+- [六场景走查（C 庞延新汇总，v0.4）](design/walkthrough.md)
 - [大模型使用记录](records/ai-use.md)
 - [检索与详情规则落实及日期后续安排（2026-11-07）](records/rules-uc02-uc06-2026-11-07.md)
 
