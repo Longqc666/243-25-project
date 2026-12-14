@@ -123,8 +123,8 @@ onBeforeUnmount(() => pending?.abort())
           <el-alert v-else-if="!bookingAvailable" title="预订入口暂未开放。" type="info" :closable="false" show-icon />
 
           <div class="action-row">
-            <el-button type="primary" size="large" :disabled="!bookingAvailable" @click="book">立即预订</el-button>
             <span class="hint">下单后可在「我的订单」查看状态</span>
+            <el-button type="primary" size="large" class="book-btn" :disabled="!bookingAvailable" @click="book">立即预订</el-button>
           </div>
         </div>
       </div>
@@ -148,11 +148,11 @@ onBeforeUnmount(() => pending?.abort())
 
 <style scoped>
 .page {
-  max-width: 1120px;
-  margin: 0 auto;
   width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
 
 .detail-card,
@@ -182,14 +182,13 @@ onBeforeUnmount(() => pending?.abort())
 
 .detail-body {
   display: grid;
-  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  grid-template-columns: clamp(240px, 34%, 460px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
 
 .cover {
   aspect-ratio: 4 / 3;
-  max-height: 320px;
   border-radius: 6px;
   overflow: hidden;
   background: var(--el-color-primary-light-9, #e0edfd);
@@ -256,9 +255,16 @@ onBeforeUnmount(() => pending?.abort())
 .action-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 2px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+
+.book-btn {
+  min-width: 136px;
 }
 
 .hint {

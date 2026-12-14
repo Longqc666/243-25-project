@@ -187,7 +187,7 @@ onMounted(load)
 </template>
 
 <style scoped>
-.orders { max-width: 1080px; margin: 0 auto; padding: 28px 20px; color: #24352d; }
+.orders { width: 100%; max-width: 1600px; margin: 0 auto; padding: 28px 20px; color: #24352d; }
 .orders h1 { font-size: 26px; margin-bottom: 18px; }
 .bar { display: flex; gap: 10px; margin-bottom: 14px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
