@@ -66,9 +66,9 @@ T1、T2 的动作集合均在**同一事务**内提交：T1 的顺序为 `reserv
 
 | 守卫 / 动作 | 类操作 | 数据库约束 | 走查 |
 |---|---|---|---|
-| 操作人是订单顾客、重放请求匹配首次顾客及目标订单 | `OrderService.cancelOrder`、`Order.isOwnedBy(customerId)` | `orders.user_id` 与目标 `order_no` 作为应用层校验依据。取消键唯一性由 `orders.cancel_idempotency_key UNIQUE` 保障 | S4、S5 |
+| 操作人是订单顾客、重放请求匹配首次顾客及目标订单 | `OrderService.cancelOrder`、`Order.isOwnedBy(customerId)` | 按登录顾客核对 `orders.customerId`，并确认命中取消键的订单与目标订单一致。同一顾客用同一键请求另一笔订单时走 R3，不返回首次结果 | S4、S5 |
 | 当前状态=有效 且 未超过可取消时限 | `Order.isCancellable(now)` | `orders.status` CHECK；`orders.delivery_date`（时限口径“送达日期 0:00 前”，§4.8 待确认项） | S3、S4 |
-| 取消键未处理过 | `OrderService.cancelOrder` 第 2 步判重 | `orders.cancel_idempotency_key UNIQUE` | S4 |
+| 取消键未处理过 | `OrderService.cancelOrder` 第 2 步判重 | 运行库 `orders` 表按 `UNIQUE(customerId, cancel_idempotency_key)` 判重，同一顾客的同一取消键只能对应一笔订单 | S4 |
 | 置已取消并写取消时间 | `Order.cancel(operatorId, now)` | `orders.status`、`orders.cancelled_at`（只写一次） | S3 |
 | 回补库存一次 | `Bouquet.release(quantity)` | `bouquet.stock_qty >= 0`；`stock_change UNIQUE(order_id, change_type)` 保证同一订单至多一条“取消回补”；成功后 `bouquet.version` 递增 | S3、S4 |
 | 写取消回补流水 | `StockChange.record(...)` | `stock_change.after_qty = before_qty + quantity_delta`、`after_qty >= 0` | S3 |
@@ -90,7 +90,7 @@ S1/S2/S6 由活动图与顺序图覆盖：S1、S2 见 [`../activity/place-order-
 - **类图**：迁移和动作使用 `class-model.md` §4.1—§4.3 的已有操作。取消键命中后的归属核验补足了类图 v0.1 的 A2 表述，待组内确认并同步。
 - **顺序图**：取消流程的消息编号沿用 `place-order.md` 的同一套 E/A 编号（E3、E4、E6、A2）；顺序图未覆盖取消流程，本图为其补充说明。
 - **协作图**：对象与操作名一致，未引入新对象。
-- **数据库**：状态取值、`cancelled_at` 只写一次、`cancel_idempotency_key` 唯一、`stock_change` 的组合唯一与行内 CHECK，均与 `database/schema/order.md` v0.5、`order-status.md` v0.3 对应。
+- **数据库**：状态取值、`cancelled_at` 只写一次、取消键在同一顾客范围内唯一（见 [迁移 v2](../database/migration_v2.sql) 的 `uk_orders_customer_cancel_key`）、`stock_change` 的组合唯一与行内 CHECK，均与 `database/schema/order.md` v0.5、`order-status.md` v0.3 对应。
 
 ## 9 待确认与已知简化
 
@@ -106,3 +106,4 @@ S1/S2/S6 由活动图与顺序图覆盖：S1、S2 见 [`../activity/place-order-
 | 版本 | 日期 | 内容 | 修改人 |
 |---|---|---|---|
 | v0.1 | 2026-12-01 | 初稿涵盖合法迁移、拒绝和重放路径、非法迁移与数据库规则。区分 R3 键绑定冲突与 R4 合法重放，补齐 S3/S4/S5 引用 | 林伟翔 |
+| v0.1 说明修订 | 2026-12-14 | 按 [#18 复核提醒](https://github.com/Longqc666/243-25-project/issues/18#issuecomment-7671978955) 和 `main@dbb29d3` 的运行库约束统一 `orders.customerId` 及取消键联合唯一约束。图源、PNG 与迁移编号不变。 | 林伟翔 |
