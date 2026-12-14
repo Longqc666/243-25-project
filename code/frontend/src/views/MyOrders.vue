@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+import { getSession } from '@/utils/session'
 
 const loading = ref(false)
 const rows = ref([])
@@ -71,23 +72,34 @@ function statusText(status) {
 
 async function cancelCurrentOrder() {
   const order = detail.value?.order
-  if (!order || order.status !== 'VALID') return
+  const customerId = getSession()?.user.id
+  if (canceling.value || !customerId || !order || order.status !== 'VALID') return
   try {
     await ElMessageBox.confirm('取消后库存会回补，订单保留历史记录。确认取消？', '取消订单', { type: 'warning' })
   } catch {
     return
   }
+  if (canceling.value || detail.value?.order !== order || getSession()?.user.id !== customerId) return
   canceling.value = true
+  const storageKey = 'order-cancel:' + customerId + ':' + order.id
   try {
+    // 断网、超时或刷新后仍用原键，直到服务器确认处理结果。
+    let key = sessionStorage.getItem(storageKey)
+    if (!key) {
+      key = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, '0')).join('')
+      sessionStorage.setItem(storageKey, key)
+    }
     const res = await request.post('/orders/' + order.id + '/cancel', {
-      cancelIdempotencyKey: crypto.randomUUID()
+      cancelIdempotencyKey: key
     })
+    if (['200', '400', '403', '409'].includes(res.code)) sessionStorage.removeItem(storageKey)
     if (res.code !== '200') throw new Error(res.msg || '取消失败')
     ElMessage.success('订单已取消')
     await load()
-    await openDetail(order.id)
+    if (detailVisible.value && detail.value?.order === order) await openDetail(order.id)
   } catch (e) {
-    ElMessage.error(e.response?.data?.msg || e.message || '取消失败')
+    ElMessage.error(e.response?.data?.msg || (e.isAxiosError ? '暂时无法确认取消结果，请刷新或重试' : e.message) || '取消失败')
   } finally {
     canceling.value = false
   }
